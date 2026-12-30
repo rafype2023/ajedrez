@@ -1,0 +1,380 @@
+<!doctype html>
+<html lang="es-PR">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no"
+    />
+    <title>JAQUE EN PR — Ajedrez Político de Puerto Rico</title>
+    <meta
+      name="description"
+      content="Juego 3D de ajedrez político y sátira boricua con 6 equipos de Puerto Rico."
+    />
+  </head>
+  <body>
+    <canvas id="confetti-canvas" aria-hidden="true"></canvas>
+
+    <!-- ==================== PANTALLA INICIAL ==================== -->
+    <section id="setup-screen" class="setup-screen">
+      <div class="setup-container">
+        <header class="setup-header">
+          <div class="setup-kicker">🇵🇷 EDICIÓN ESPECIAL DEL CAPITOLIO</div>
+          <h1 class="setup-title">JAQUE EN PR</h1>
+          <p class="setup-subtitle">
+            El ajedrez político de Puerto Rico — escoge tu bando, cuadra tu
+            estrategia y manda al rival pa’ la banca de golpeados.
+          </p>
+        </header>
+
+        <div class="setup-controls-bar">
+          <!-- Modo de juego -->
+          <div class="control-card">
+            <span class="control-label">Modo de partida</span>
+            <div class="segmented-group" role="group" aria-label="Modo de partida">
+              <button
+                type="button"
+                id="mode-cpu-btn"
+                class="seg-btn active"
+              >
+                🤖 Contra Computadora
+              </button>
+              <button
+                type="button"
+                id="mode-pvp-btn"
+                class="seg-btn"
+              >
+                👥 2 Jugadores
+              </button>
+            </div>
+          </div>
+
+          <!-- Nivel IA (visible contra CPU) -->
+          <div class="control-card" id="difficulty-card">
+            <label class="control-label" for="difficulty-select">
+              Nivel de la Computadora
+            </label>
+            <select id="difficulty-select" class="setup-select">
+              <option value="easy" selected>Fácil (azar caza-piezas)</option>
+              <option value="medium">Medio (analista táctico)</option>
+              <option value="hard">Fuerte (estratega de campaña)</option>
+            </select>
+          </div>
+
+          <!-- Interruptor BONO (apagado por defecto) -->
+          <div class="control-card bono-toggle-card">
+            <div class="bono-toggle-row">
+              <label class="bono-switch-label" for="bono-switch">
+                <span class="control-label">Modo BONO de habilidades</span>
+                <input
+                  id="bono-switch"
+                  type="checkbox"
+                  switch
+                  class="modern-switch"
+                />
+              </label>
+              <button
+                type="button"
+                id="bono-info-btn"
+                class="ghost-pill-btn"
+                title="Ver explicación de habilidades BONO"
+              >
+                ¿Qué es el BONO?
+              </button>
+            </div>
+            <p id="bono-status-caption" class="bono-caption">
+              Apagado: ajedrez puro y clásico sin poderes.
+            </p>
+          </div>
+        </div>
+
+        <div class="teams-selection-grid">
+          <!-- Equipo 1 -->
+          <div class="team-column">
+            <h2 class="team-col-heading">
+              <span class="side-dot white-dot"></span>
+              Equipo 1 (Blancas — Sale primero)
+            </h2>
+            <div id="team1-grid" class="team-cards-grid"></div>
+          </div>
+
+          <!-- Equipo 2 -->
+          <div class="team-column">
+            <h2 class="team-col-heading">
+              <span class="side-dot black-dot"></span>
+              <span id="team2-heading-text">Equipo 2 (Computadora — Negras)</span>
+            </h2>
+            <div id="team2-grid" class="team-cards-grid"></div>
+          </div>
+        </div>
+
+        <footer class="setup-footer">
+          <div id="matchup-preview" class="matchup-preview"></div>
+          <button type="button" id="start-match-btn" class="primary-cta-btn">
+            ¡ARRANCAR PARTIDA! ♟️
+          </button>
+        </footer>
+      </div>
+    </section>
+
+    <!-- ==================== PANTALLA DE PARTIDA ==================== -->
+    <main id="game-screen" class="game-screen hidden">
+      <!-- Barra superior -->
+      <header class="hud-topbar">
+        <div class="topbar-brand">
+          <span class="brand-badge">JAQUE EN PR</span>
+          <div id="turn-indicator" class="turn-pill">Turno</div>
+          <div id="check-alert" class="check-pill hidden">
+            🚨 ¡JAQUE AL REY!
+          </div>
+        </div>
+
+        <div class="topbar-actions">
+          <div class="cam-group" role="group" aria-label="Cámara">
+            <button
+              type="button"
+              id="cam-white-btn"
+              class="hud-btn"
+              title="Vista Equipo 1"
+            >
+              🎥 Sur
+            </button>
+            <button
+              type="button"
+              id="cam-top-btn"
+              class="hud-btn"
+              title="Vista cenital"
+            >
+              🦅 Cenital
+            </button>
+            <button
+              type="button"
+              id="cam-black-btn"
+              class="hud-btn"
+              title="Vista Equipo 2 (ver otro lado)"
+            >
+              🎥 Norte
+            </button>
+          </div>
+
+          <button
+            type="button"
+            id="mute-btn"
+            class="hud-btn"
+            title="Activar o silenciar sonidos"
+          >
+            🔊 Sonido
+          </button>
+          <button
+            type="button"
+            id="undo-btn"
+            class="hud-btn"
+            title="Deshacer última jugada (solo contra computadora)"
+          >
+            ↩ Deshacer
+          </button>
+          <button
+            type="button"
+            id="resign-btn"
+            class="hud-btn danger-subtle"
+            title="Rendirse"
+          >
+            🏳️ Rendirse
+          </button>
+          <button
+            type="button"
+            id="new-game-btn"
+            class="hud-btn accent-subtle"
+            title="Configurar nueva partida"
+          >
+            🔄 Nueva partida
+          </button>
+        </div>
+      </header>
+
+      <!-- Cintillo TV Primicia -->
+      <div id="primicia-banner" class="primicia-banner hidden" role="status">
+        <span class="primicia-tag">📺 PRIMICIA EN TV</span>
+        <span id="primicia-text"></span>
+        <button type="button" id="primicia-close-btn" class="primicia-close" aria-label="Cerrar cintillo">
+          ✕
+        </button>
+      </div>
+
+      <!-- Aviso de modo BONO interactivo -->
+      <div id="bono-helper-banner" class="bono-helper-banner hidden" role="status">
+        <span id="bono-helper-text"></span>
+        <button type="button" id="bono-cancel-btn" class="ghost-pill-btn">
+          Cancelar BONO
+        </button>
+      </div>
+
+      <!-- Escena 3D -->
+      <div id="board-viewport" class="board-viewport"></div>
+
+      <!-- Botón flotante para saltar animación -->
+      <button
+        type="button"
+        id="skip-anim-btn"
+        class="skip-anim-pill hidden"
+      >
+        ⏭ Toca para saltar animación
+      </button>
+
+      <!-- Panel izquierdo: Ficha de pieza + BONO del turno -->
+      <aside class="hud-side hud-left">
+        <div id="piece-inspector" class="hud-panel inspector-panel">
+          <div class="inspector-placeholder">
+            Toca o pasa el cursor sobre cualquier político en el tablero (o en la
+            banca de golpeados) para ver su ficha.
+          </div>
+        </div>
+
+        <div id="bono-action-panel" class="hud-panel bono-panel hidden">
+          <div class="panel-header">
+            <span class="panel-title">⚡ Habilidad BONO</span>
+            <button type="button" id="ingame-bono-help-btn" class="tiny-link-btn">
+              Ver todas
+            </button>
+          </div>
+          <div id="bono-panel-body"></div>
+        </div>
+      </aside>
+
+      <!-- Panel derecho: Banca de golpeados + Historial -->
+      <aside class="hud-side hud-right">
+        <div class="hud-panel bench-panel">
+          <div class="panel-header">
+            <span class="panel-title">🤕 Banca de Capturados</span>
+          </div>
+          <div class="bench-section">
+            <div id="bench-black-label" class="bench-team-label"></div>
+            <div id="bench-black-list" class="bench-avatars"></div>
+          </div>
+          <div class="bench-section">
+            <div id="bench-white-label" class="bench-team-label"></div>
+            <div id="bench-white-list" class="bench-avatars"></div>
+          </div>
+        </div>
+
+        <div class="hud-panel history-panel">
+          <div class="panel-header">
+            <span class="panel-title">📜 Actas de Jugadas</span>
+          </div>
+          <ol id="move-history-list" class="move-history-list"></ol>
+        </div>
+      </aside>
+    </main>
+
+    <!-- ==================== MODAL: EXPLICACIÓN BONO ==================== -->
+    <dialog
+      id="bono-modal"
+      closedby="any"
+      aria-labelledby="bono-modal-title"
+      class="app-dialog wide-dialog"
+    >
+      <div class="dialog-inner">
+        <header class="dialog-header">
+          <h1 id="bono-modal-title" class="dialog-title">
+            ⚡ Modo BONO: Habilidades por Equipo
+          </h1>
+          <form method="dialog">
+            <button type="submit" value="close" class="icon-close-btn" aria-label="Cerrar">
+              ✕
+            </button>
+          </form>
+        </header>
+        <p class="dialog-lead">
+          Con el <strong>BONO encendido</strong>, cada jugador dispone de
+          <strong>una sola habilidad especial por partida</strong> según su
+          equipo. Ninguna habilidad permite capturar al Rey ni dejar a tu propio
+          Rey en jaque. Con el BONO apagado, se juega ajedrez puro.
+        </p>
+        <div id="bono-explanations-grid" class="bono-explanations-grid"></div>
+        <footer class="dialog-footer">
+          <form method="dialog">
+            <button type="submit" value="ok" class="primary-cta-btn small-cta" autofocus>
+              ¡Entendido, seguimos!
+            </button>
+          </form>
+        </footer>
+      </div>
+    </dialog>
+
+    <!-- ==================== MODAL: CORONACIÓN ==================== -->
+    <dialog
+      id="promotion-modal"
+      closedby="none"
+      aria-labelledby="promo-modal-title"
+      class="app-dialog"
+    >
+      <div class="dialog-inner">
+        <header class="dialog-header">
+          <h1 id="promo-modal-title" class="dialog-title">
+            👑 ¡Coronación en el Capitolio!
+          </h1>
+        </header>
+        <p class="dialog-lead">
+          Tu peón llegó al final del tablero. Escoge en qué rango se convierte:
+        </p>
+        <div id="promotion-options" class="promotion-grid"></div>
+      </div>
+    </dialog>
+
+    <!-- ==================== MODAL: RENDIRSE ==================== -->
+    <dialog
+      id="resign-modal"
+      closedby="any"
+      aria-labelledby="resign-modal-title"
+      class="app-dialog"
+    >
+      <div class="dialog-inner">
+        <header class="dialog-header">
+          <h1 id="resign-modal-title" class="dialog-title">
+            🏳️ ¿Conceder la partida?
+          </h1>
+        </header>
+        <p id="resign-modal-text" class="dialog-lead"></p>
+        <footer class="dialog-footer split-footer">
+          <form method="dialog" class="dialog-form-row">
+            <button type="submit" value="cancel" class="hud-btn" autofocus>
+              Seguir peleando
+            </button>
+            <button type="submit" value="confirm" class="danger-cta-btn">
+              Sí, me rindo
+            </button>
+          </form>
+        </footer>
+      </div>
+    </dialog>
+
+    <!-- ==================== MODAL: FIN DE PARTIDA (PERIÓDICO) ==================== -->
+    <dialog
+      id="gameover-modal"
+      closedby="any"
+      aria-labelledby="gameover-title"
+      class="app-dialog newspaper-dialog"
+    >
+      <div class="newspaper-inner">
+        <div class="newspaper-masthead">
+          <span>EL VOCERO DEL TABLERO</span>
+          <span>EDICIÓN EXTRA • PUERTO RICO</span>
+        </div>
+        <h1 id="gameover-title" class="newspaper-headline">¡JAQUE MATE!</h1>
+        <p id="gameover-subheadline" class="newspaper-subheadline"></p>
+        <div id="gameover-heroes" class="newspaper-heroes"></div>
+        <p id="gameover-summary" class="newspaper-summary"></p>
+        <div class="newspaper-actions">
+          <button type="button" id="rematch-btn" class="primary-cta-btn small-cta" autofocus>
+            🔄 Jugar Revancha
+          </button>
+          <button type="button" id="back-setup-btn" class="hud-btn">
+            🏛️ Cambiar Equipos
+          </button>
+        </div>
+      </div>
+    </dialog>
+
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>
