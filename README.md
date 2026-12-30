@@ -11,6 +11,10 @@ Juego web 3D de ajedrez político y sátira caricaturesca de Puerto Rico constru
 - **Gringo — Los Gringos (`✨ Full 3D GLB`)** — 16 modelos 3D riggeados en `public/modelos/gringo/*.glb` (*BONO: Veto PROMESA*)
 - **Politólogos — Los Politólogos (`✨ Full 3D GLB`)** — 16 modelos 3D riggeados en `public/modelos/politologos/*.glb` (*BONO: Primicia*)
 
+## Presentación en Video de Equipos (`public/videos/*.mp4`)
+
+Antes de iniciar cada partida (o revancha), una pantalla de duelo presenta en video a **Equipo 1** arriba, **«CONTRA»** en el centro y **Equipo 2** abajo (`ppd_intro.mp4`, `pnp_intro.mp4`, `pip_intro.mp4`, `revolucionario_intro.mp4`, `gringo_intro.mp4`, `politologos_intro.mp4`), con opción de silenciar audio o saltar directo al tablero 3D.
+
 ## Animaciones Esqueléticas 3D (`public/modelos/animations.glb`)
 
 Las animaciones de caminata (`Walk`, `HappyWalk`, `StrutWalk`, `SwaggerWalk`), combate (`Punch`, `CrossPunch`, `SurpriseUppercut`, `KneeJabsUppercut`, `PunchElbowCombo`, `RoundhouseKick`, `CapoeiraKick`, `HighKick`, `BackKick`, `FrontKick`, `PowerThrust`), nocaut (`KnockedOut`, `KnockedOut2`, `DeathFromBack`, `Dying`), espera (`Idle`) y mareo en la banca (`BenchDazed`) están horneadas en `public/modelos/animations.glb` y se reproducen sobre los esqueletos 3D de cada pieza.

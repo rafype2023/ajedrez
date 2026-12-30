@@ -45,10 +45,19 @@ class JaqueEnPrApp {
   private hoveredPiece: ActivePieceInstance | null = null;
   private bonoState: BonoInteractiveState = null;
   private isCpuThinking = false;
+  private isIntroPlaying = false;
+  private introSkipResolver: (() => void) | null = null;
   private matchSessionId = 0;
 
   // DOM elements
   private setupScreen = document.getElementById('setup-screen')!;
+  private introScreen = document.getElementById('intro-screen')!;
+  private introVideo1 = document.getElementById(
+    'intro-video-1'
+  ) as HTMLVideoElement;
+  private introVideo2 = document.getElementById(
+    'intro-video-2'
+  ) as HTMLVideoElement;
   private gameScreen = document.getElementById('game-screen')!;
   private boardViewport = document.getElementById('board-viewport')!;
 
@@ -283,6 +292,8 @@ class JaqueEnPrApp {
 
   private startNewMatch(): void {
     this.matchSessionId++;
+    const session = this.matchSessionId;
+    this.stopIntroVideos();
     this.confetti.stop();
     if (this.gameoverModal.open) this.gameoverModal.close();
     if (this.resignModal.open) this.resignModal.close();
@@ -327,6 +338,177 @@ class JaqueEnPrApp {
 
     this.boardScene.setCameraPreset('white');
     this.syncFullBoardAndHud();
+
+    // Present Equipo 1 (top) CONTRA Equipo 2 (bottom), then transition to the 3D board
+    void this.playMatchIntro(this.whiteTeam, this.blackTeam, session);
+  }
+
+  private async playMatchIntro(
+    whiteId: TeamId,
+    blackId: TeamId,
+    session: number
+  ): Promise<void> {
+    const t1 = TEAMS[whiteId];
+    const t2 = TEAMS[blackId];
+
+    const stage1 = document.getElementById('intro-stage-1')!;
+    const stage2 = document.getElementById('intro-stage-2')!;
+    const contraRow = document.getElementById('intro-contra-row')!;
+    const title1 = document.getElementById('intro-team1-title')!;
+    const title2 = document.getElementById('intro-team2-title')!;
+
+    stage1.style.setProperty('--team-color', t1.primaryColor);
+    stage2.style.setProperty('--team-color', t2.primaryColor);
+    title1.textContent = `${t1.name} — ${t1.nickname}`;
+    title2.textContent = `${t2.name} — ${t2.nickname}`;
+
+    stage1.classList.remove('is-waiting', 'is-presented');
+    stage1.classList.add('is-presenting');
+    stage2.classList.remove('is-presenting', 'is-presented');
+    stage2.classList.add('is-waiting');
+    contraRow.classList.remove('contra-flash');
+
+    this.isIntroPlaying = true;
+    this.introScreen.classList.remove('hidden', 'intro-fading-out');
+
+    const muted = soundEngine.isMuted();
+    this.introVideo1.muted = muted;
+    this.introVideo2.muted = muted;
+    this.introVideo1.src = t1.introVideo;
+    this.introVideo2.src = t2.introVideo;
+    this.introVideo1.load();
+    this.introVideo2.load();
+
+    // Render Equipo 2's opening frame while it waits below "CONTRA"
+    let video2Started = false;
+    const primeVideo2Frame = () => {
+      if (!video2Started && this.introVideo2.readyState >= 2) {
+        try {
+          this.introVideo2.currentTime = 0.05;
+        } catch {
+          // Ignore seek errors before full buffer
+        }
+      }
+    };
+    this.introVideo2.addEventListener('loadeddata', primeVideo2Frame, {
+      once: true,
+    });
+
+    let skipped = false;
+    const skipPromise = new Promise<'skipped'>((resolve) => {
+      this.introSkipResolver = () => {
+        skipped = true;
+        resolve('skipped');
+      };
+    });
+
+    // 1. Play Equipo 1 (top)
+    await Promise.race([
+      this.playSingleIntroVideo(this.introVideo1, session),
+      skipPromise,
+    ]);
+
+    if (session !== this.matchSessionId) return;
+
+    // 2. Highlight "CONTRA" and play Equipo 2 (bottom)
+    if (!skipped) {
+      stage1.classList.remove('is-presenting');
+      stage1.classList.add('is-presented');
+      contraRow.classList.add('contra-flash');
+      stage2.classList.remove('is-waiting');
+      stage2.classList.add('is-presenting');
+
+      video2Started = true;
+      try {
+        this.introVideo2.currentTime = 0;
+      } catch {
+        // Ignore reset seek error
+      }
+      this.introVideo2.muted = soundEngine.isMuted();
+
+      await Promise.race([
+        this.playSingleIntroVideo(this.introVideo2, session),
+        skipPromise,
+      ]);
+
+      if (session !== this.matchSessionId) return;
+
+      if (!skipped) {
+        stage2.classList.remove('is-presenting');
+        stage2.classList.add('is-presented');
+        await Promise.race([
+          new Promise<void>((r) => setTimeout(r, 480)),
+          skipPromise,
+        ]);
+      }
+    }
+
+    if (session !== this.matchSessionId) return;
+
+    // 3. Fade cleanly into the 3D chessboard
+    this.introSkipResolver = null;
+    this.introVideo1.pause();
+    this.introVideo2.pause();
+    this.introScreen.classList.add('intro-fading-out');
+    await new Promise<void>((r) => setTimeout(r, 340));
+
+    if (session !== this.matchSessionId) return;
+    this.introScreen.classList.add('hidden');
+    this.introScreen.classList.remove('intro-fading-out');
+    this.isIntroPlaying = false;
+    this.boardScene?.handleResize();
+  }
+
+  private playSingleIntroVideo(
+    video: HTMLVideoElement,
+    session: number
+  ): Promise<void> {
+    return new Promise((resolve) => {
+      let settled = false;
+      const finish = () => {
+        if (settled) return;
+        settled = true;
+        clearTimeout(safetyTimer);
+        video.removeEventListener('ended', finish);
+        video.removeEventListener('error', finish);
+        resolve();
+      };
+
+      const safetyTimer = window.setTimeout(finish, 8500);
+      video.addEventListener('ended', finish, { once: true });
+      video.addEventListener('error', finish, { once: true });
+
+      if (session !== this.matchSessionId) {
+        finish();
+        return;
+      }
+
+      const playAttempt = video.play();
+      if (playAttempt !== undefined) {
+        playAttempt.catch(() => {
+          // If browser blocks unmuted playback, retry muted so presentation still plays
+          video.muted = true;
+          video.play().catch(finish);
+        });
+      }
+    });
+  }
+
+  private skipMatchIntro(): void {
+    if (!this.isIntroPlaying) return;
+    if (this.introSkipResolver) {
+      this.introSkipResolver();
+      this.introSkipResolver = null;
+    }
+  }
+
+  private stopIntroVideos(): void {
+    this.isIntroPlaying = false;
+    this.introSkipResolver = null;
+    this.introVideo1.pause();
+    this.introVideo2.pause();
+    this.introScreen.classList.add('hidden');
+    this.introScreen.classList.remove('intro-fading-out');
   }
 
   private bindGameControls(): void {
@@ -343,6 +525,21 @@ class JaqueEnPrApp {
     document.getElementById('mute-btn')!.addEventListener('click', () => {
       soundEngine.toggleMute();
       this.updateMuteButton();
+    });
+
+    document.getElementById('intro-mute-btn')!.addEventListener('click', () => {
+      soundEngine.toggleMute();
+      this.updateMuteButton();
+    });
+
+    document.getElementById('skip-intro-btn')!.addEventListener('click', () => {
+      this.skipMatchIntro();
+    });
+
+    window.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && this.isIntroPlaying) {
+        this.skipMatchIntro();
+      }
     });
 
     document.getElementById('skip-anim-btn')!.addEventListener('click', () => {
@@ -413,6 +610,7 @@ class JaqueEnPrApp {
   private returnToSetup(): void {
     this.matchSessionId++;
     this.isCpuThinking = false;
+    this.stopIntroVideos();
     this.boardScene?.skipCurrentAnimation();
     this.confetti.stop();
     if (this.gameoverModal.open) this.gameoverModal.close();
@@ -421,14 +619,19 @@ class JaqueEnPrApp {
   }
 
   private updateMuteButton(): void {
-    const btn = document.getElementById('mute-btn')!;
-    btn.textContent = soundEngine.isMuted() ? '🔇 Silencio' : '🔊 Sonido';
+    const muted = soundEngine.isMuted();
+    const label = muted ? '🔇 Silencio' : '🔊 Sonido';
+    document.getElementById('mute-btn')!.textContent = label;
+    document.getElementById('intro-mute-btn')!.textContent = label;
+    this.introVideo1.muted = muted;
+    this.introVideo2.muted = muted;
   }
 
   // ==================== BOARD CLICK & MOVE EXECUTION ====================
 
   private async handleBoardSquareClick(sq: Square): Promise<void> {
     if (!this.controller || !this.boardScene) return;
+    if (this.isIntroPlaying) return;
     if (this.controller.isGameOver() || this.isCpuThinking) return;
     if (this.mode === 'cpu' && this.controller.turn() === 'b') return;
 

@@ -117,6 +117,78 @@
       </div>
     </section>
 
+    <!-- ==================== PANTALLA DE PRESENTACIÓN (VERSUS VIDEO INTRO) ==================== -->
+    <section
+      id="intro-screen"
+      class="intro-screen hidden"
+      aria-label="Presentación de equipos"
+    >
+      <div class="intro-topbar">
+        <span class="intro-kicker">🇵🇷 DUELO EN EL CAPITOLIO</span>
+        <div class="intro-controls">
+          <button
+            type="button"
+            id="intro-mute-btn"
+            class="hud-btn"
+            title="Activar o silenciar audio de la presentación"
+          >
+            🔊 Sonido
+          </button>
+          <button
+            type="button"
+            id="skip-intro-btn"
+            class="intro-skip-btn"
+            title="Saltar presentación e ir directo al tablero"
+          >
+            Saltar presentación ⏭
+          </button>
+        </div>
+      </div>
+
+      <div class="intro-stages-stack">
+        <!-- Equipo 1 Arriba -->
+        <div id="intro-stage-1" class="intro-team-stage">
+          <div class="intro-team-bar">
+            <span class="intro-side-pill white-side-pill">EQUIPO 1 • BLANCAS</span>
+            <span id="intro-team1-title" class="intro-team-title"></span>
+          </div>
+          <div class="intro-video-frame">
+            <video
+              id="intro-video-1"
+              width="1280"
+              height="720"
+              playsinline
+              preload="none"
+            ></video>
+          </div>
+        </div>
+
+        <!-- "CONTRA" en el medio -->
+        <div id="intro-contra-row" class="intro-contra-row" aria-hidden="true">
+          <span class="contra-line"></span>
+          <div class="contra-badge">⚔️ CONTRA ⚔️</div>
+          <span class="contra-line"></span>
+        </div>
+
+        <!-- Equipo 2 Abajo -->
+        <div id="intro-stage-2" class="intro-team-stage">
+          <div class="intro-video-frame">
+            <video
+              id="intro-video-2"
+              width="1280"
+              height="720"
+              playsinline
+              preload="none"
+            ></video>
+          </div>
+          <div class="intro-team-bar">
+            <span class="intro-side-pill black-side-pill">EQUIPO 2 • NEGRAS</span>
+            <span id="intro-team2-title" class="intro-team-title"></span>
+          </div>
+        </div>
+      </div>
+    </section>
+
     <!-- ==================== PANTALLA DE PARTIDA ==================== -->
     <main id="game-screen" class="game-screen hidden">
       <!-- Barra superior -->

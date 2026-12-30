@@ -41,6 +41,7 @@ export interface TeamDefinition {
   secondaryColor: string;
   accentColor: string;
   has3DModels?: boolean;
+  introVideo: string;
   bono: BonoDefinition;
   roster: RosterEntry[];
 }

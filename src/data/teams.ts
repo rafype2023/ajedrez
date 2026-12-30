@@ -87,6 +87,7 @@ export const TEAMS: Record<TeamId, TeamDefinition> = {
     secondaryColor: '#9e1b1b',
     accentColor: '#ffd166',
     has3DModels: true,
+    introVideo: './videos/ppd_intro.mp4',
     bono: {
       id: 'voto_mixto',
       name: 'Voto mixto',
@@ -204,6 +205,7 @@ export const TEAMS: Record<TeamId, TeamDefinition> = {
     secondaryColor: '#083d8c',
     accentColor: '#7dd3fc',
     has3DModels: true,
+    introVideo: './videos/pnp_intro.mp4',
     bono: {
       id: 'voto_integro',
       name: 'Voto íntegro',
@@ -321,6 +323,7 @@ export const TEAMS: Record<TeamId, TeamDefinition> = {
     secondaryColor: '#0f6e32',
     accentColor: '#bbf7d0',
     has3DModels: true,
+    introVideo: './videos/pip_intro.mp4',
     bono: {
       id: 'resistencia',
       name: 'Resistencia',
@@ -438,6 +441,7 @@ export const TEAMS: Record<TeamId, TeamDefinition> = {
     secondaryColor: '#b91c1c',
     accentColor: '#ef4444',
     has3DModels: true,
+    introVideo: './videos/revolucionario_intro.mp4',
     bono: {
       id: 'emboscada',
       name: 'Emboscada',
@@ -555,6 +559,7 @@ export const TEAMS: Record<TeamId, TeamDefinition> = {
     secondaryColor: '#991b1b',
     accentColor: '#f8fafc',
     has3DModels: true,
+    introVideo: './videos/gringo_intro.mp4',
     bono: {
       id: 'veto_promesa',
       name: 'Veto PROMESA',
@@ -672,6 +677,7 @@ export const TEAMS: Record<TeamId, TeamDefinition> = {
     secondaryColor: '#ca8a04',
     accentColor: '#fde047',
     has3DModels: true,
+    introVideo: './videos/politologos_intro.mp4',
     bono: {
       id: 'primicia',
       name: 'Primicia',
