@@ -362,11 +362,12 @@ class JaqueEnPrApp {
     title1.textContent = `${t1.name} — ${t1.nickname}`;
     title2.textContent = `${t2.name} — ${t2.nickname}`;
 
-    stage1.classList.remove('is-waiting', 'is-presented');
+    stage1.classList.remove('is-hidden-stage', 'is-presented');
     stage1.classList.add('is-presenting');
     stage2.classList.remove('is-presenting', 'is-presented');
-    stage2.classList.add('is-waiting');
+    stage2.classList.add('is-hidden-stage');
     contraRow.classList.remove('contra-flash');
+    contraRow.classList.add('is-hidden-contra');
 
     this.isIntroPlaying = true;
     this.introScreen.classList.remove('hidden', 'intro-fading-out');
@@ -379,21 +380,6 @@ class JaqueEnPrApp {
     this.introVideo1.load();
     this.introVideo2.load();
 
-    // Render Equipo 2's opening frame while it waits below "CONTRA"
-    let video2Started = false;
-    const primeVideo2Frame = () => {
-      if (!video2Started && this.introVideo2.readyState >= 2) {
-        try {
-          this.introVideo2.currentTime = 0.05;
-        } catch {
-          // Ignore seek errors before full buffer
-        }
-      }
-    };
-    this.introVideo2.addEventListener('loadeddata', primeVideo2Frame, {
-      once: true,
-    });
-
     let skipped = false;
     const skipPromise = new Promise<'skipped'>((resolve) => {
       this.introSkipResolver = () => {
@@ -402,7 +388,7 @@ class JaqueEnPrApp {
       };
     });
 
-    // 1. Play Equipo 1 (top)
+    // 1. Present Equipo 1 (top) first
     await Promise.race([
       this.playSingleIntroVideo(this.introVideo1, session),
       skipPromise,
@@ -410,15 +396,15 @@ class JaqueEnPrApp {
 
     if (session !== this.matchSessionId) return;
 
-    // 2. Highlight "CONTRA" and play Equipo 2 (bottom)
+    // 2. Reveal "CONTRA" + Equipo 2 (bottom) and play Equipo 2's presentation
     if (!skipped) {
       stage1.classList.remove('is-presenting');
       stage1.classList.add('is-presented');
+      contraRow.classList.remove('is-hidden-contra');
       contraRow.classList.add('contra-flash');
-      stage2.classList.remove('is-waiting');
+      stage2.classList.remove('is-hidden-stage');
       stage2.classList.add('is-presenting');
 
-      video2Started = true;
       try {
         this.introVideo2.currentTime = 0;
       } catch {
@@ -433,11 +419,12 @@ class JaqueEnPrApp {
 
       if (session !== this.matchSessionId) return;
 
+      // 3. Hold final Versus pose for 2 full seconds before transitioning to the 3D board
       if (!skipped) {
         stage2.classList.remove('is-presenting');
         stage2.classList.add('is-presented');
         await Promise.race([
-          new Promise<void>((r) => setTimeout(r, 480)),
+          new Promise<void>((r) => setTimeout(r, 2000)),
           skipPromise,
         ]);
       }
@@ -445,7 +432,7 @@ class JaqueEnPrApp {
 
     if (session !== this.matchSessionId) return;
 
-    // 3. Fade cleanly into the 3D chessboard
+    // 4. Fade cleanly into the 3D chessboard
     this.introSkipResolver = null;
     this.introVideo1.pause();
     this.introVideo2.pause();
@@ -474,7 +461,7 @@ class JaqueEnPrApp {
         resolve();
       };
 
-      const safetyTimer = window.setTimeout(finish, 8500);
+      const safetyTimer = window.setTimeout(finish, 12000);
       video.addEventListener('ended', finish, { once: true });
       video.addEventListener('error', finish, { once: true });
 
