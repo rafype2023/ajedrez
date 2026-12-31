@@ -11,6 +11,12 @@ Juego web 3D de ajedrez político y sátira caricaturesca de Puerto Rico constru
 - **Gringo — Los Gringos (`✨ Full 3D GLB`)** — 16 modelos 3D riggeados en `public/modelos/gringo/*.glb` (*BONO: Veto PROMESA*)
 - **Politólogos — Los Politólogos (`✨ Full 3D GLB`)** — 16 modelos 3D riggeados en `public/modelos/politologos/*.glb` (*BONO: Primicia*)
 
+## Modos de Juego (CPU, 2 Local y 🌐 Online Peer-to-Peer)
+
+- **🤖 Contra CPU:** 3 niveles de dificultad + botón de Deshacer.
+- **👥 2 Local:** Dos jugadores en el mismo dispositivo.
+- **🌐 Online (`PeerJS` / WebRTC):** Dos jugadores desde lugares distintos sin servidor propio ni cuentas. El anfitrión crea una sala de 5 caracteres (`?sala=XXXXX`), comparte el enlace por WhatsApp o copia el enlace, ambos eligen su equipo y juegan en vivo con sincronización completa de movimientos, coronaciones, habilidades **BONO**, rendición y revancha.
+
 ## Presentación en Video de Equipos (`public/videos/*.mp4`)
 
 Antes de iniciar cada partida (o revancha), una pantalla de duelo presenta en video a **Equipo 1** arriba, **«CONTRA»** en el centro y **Equipo 2** abajo (`ppd_intro.mp4`, `pnp_intro.mp4`, `pip_intro.mp4`, `revolucionario_intro.mp4`, `gringo_intro.mp4`, `politologos_intro.mp4`), con opción de silenciar audio o saltar directo al tablero 3D.

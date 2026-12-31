@@ -8,7 +8,8 @@ export type TeamId =
   | 'gringo'
   | 'politologos';
 
-export type GameMode = 'pvp' | 'cpu';
+export type GameMode = 'pvp' | 'cpu' | 'online';
+export type OnlineRole = 'host' | 'guest';
 export type AiDifficulty = 'easy' | 'medium' | 'hard';
 
 export interface BonoDefinition {

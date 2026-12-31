@@ -4,6 +4,11 @@ import { soundEngine } from './audio/soundEngine';
 import { PIECE_UNICODE_BY_TYPE, TEAM_ORDER, TEAMS } from './data/teams';
 import { chooseAiMove } from './game/aiEngine';
 import { ChessController } from './game/chessController';
+import {
+  OnlinePeerManager,
+  type OnlineConnectionStatus,
+  type OnlineMessage,
+} from './network/onlinePeerManager';
 import { BoardScene } from './scene/boardScene';
 import type {
   ActivePieceInstance,
@@ -38,6 +43,11 @@ class JaqueEnPrApp {
   private bonoEnabled = false;
 
   // Match state
+  private online = new OnlinePeerManager();
+  private remoteActionQueue: Promise<void> = Promise.resolve();
+  private guestRequestedRematch = false;
+  private copyTimers = new WeakMap<HTMLElement, number>();
+  private lastCopyAnnouncement = '';
   private controller: ChessController | null = null;
   private boardScene: BoardScene | null = null;
   private confetti: ConfettiOverlay;
@@ -77,11 +87,14 @@ class JaqueEnPrApp {
       document.getElementById('confetti-canvas') as HTMLCanvasElement
     );
     this.applyModernWebFallbacks();
+    this.setupCopyCommandHandling();
+    this.setupOnlineNetworking();
     this.populateBonoModal();
     this.bindSetupControls();
     this.bindGameControls();
     this.renderSetupTeams();
     this.updateMuteButton();
+    this.checkUrlInviteRoom();
   }
 
   /**
@@ -120,6 +133,367 @@ class JaqueEnPrApp {
     }
   }
 
+  /**
+   * Accessible Invoker Commands (`command="--copy"`) + fallback per Modern Web Guidance.
+   */
+  private setupCopyCommandHandling(): void {
+    const legacyCopy = (text: string): boolean => {
+      const prev = document.activeElement as HTMLElement | null;
+      const field = Object.assign(document.createElement('textarea'), {
+        value: text,
+      });
+      field.setAttribute('readonly', '');
+      field.style.cssText = 'position:fixed;inset-block-start:0;opacity:0';
+      document.body.append(field);
+      field.select();
+      try {
+        return document.execCommand('copy');
+      } finally {
+        field.remove();
+        prev?.focus({ preventScroll: true });
+      }
+    };
+
+    const reportCopy = (button: HTMLElement, ok: boolean) => {
+      const tip = button.nextElementSibling as HTMLElement | null;
+      const icon = button.querySelector('.copy-icon');
+      const prevTimer = this.copyTimers.get(button);
+      if (prevTimer) clearTimeout(prevTimer);
+      button.removeAttribute('data-copied');
+      button.removeAttribute('data-failed');
+
+      let message = ok ? '¡Enlace copiado!' : 'No se pudo copiar';
+      if (message === this.lastCopyAnnouncement) {
+        message += '\u00A0';
+      }
+      this.lastCopyAnnouncement = message;
+
+      if (tip) tip.textContent = '';
+      if (icon) icon.textContent = ok ? '✓' : '⚠️';
+      void button.offsetWidth;
+      button.setAttribute(ok ? 'data-copied' : 'data-failed', '');
+      if (tip) {
+        requestAnimationFrame(() => {
+          tip.textContent = message;
+        });
+      }
+
+      const timer = window.setTimeout(() => {
+        button.removeAttribute('data-copied');
+        button.removeAttribute('data-failed');
+        if (icon) icon.textContent = '📋';
+        if (tip) tip.textContent = '';
+      }, 2200);
+      this.copyTimers.set(button, timer);
+    };
+
+    const runCopy = async (button: HTMLElement, target: HTMLElement) => {
+      const text =
+        target instanceof HTMLInputElement ||
+        target instanceof HTMLTextAreaElement
+          ? target.value
+          : target.innerText.trim();
+      if (!text) return;
+      try {
+        await navigator.clipboard.writeText(text);
+        soundEngine.playPop();
+        reportCopy(button, true);
+      } catch {
+        if (legacyCopy(text)) {
+          soundEngine.playPop();
+          reportCopy(button, true);
+        } else {
+          reportCopy(button, false);
+        }
+      }
+    };
+
+    if ('CommandEvent' in window) {
+      document.addEventListener(
+        'command',
+        (event: Event) => {
+          const cmdEvt = event as Event & {
+            command?: string;
+            source?: HTMLElement;
+          };
+          if (
+            cmdEvt.command?.startsWith('--copy') &&
+            cmdEvt.source &&
+            event.target instanceof HTMLElement
+          ) {
+            void runCopy(cmdEvt.source, event.target);
+          }
+        },
+        true
+      );
+    } else {
+      document.addEventListener('click', (event) => {
+        if (event.defaultPrevented) return;
+        const targetEl = event.target as Element | null;
+        const button = targetEl?.closest<HTMLElement>(
+          'button[command^="--copy"]'
+        );
+        if (!button) return;
+        const targetId = button.getAttribute('commandfor');
+        const target = targetId ? document.getElementById(targetId) : null;
+        if (target) void runCopy(button, target);
+      });
+    }
+  }
+
+  private setupOnlineNetworking(): void {
+    this.online.onStatusChange = (status, detail) => {
+      this.handleOnlineStatusChange(status, detail);
+    };
+
+    this.online.onMessage = (msg) => {
+      this.handleOnlineMessage(msg);
+    };
+  }
+
+  private checkUrlInviteRoom(): void {
+    const params = new URLSearchParams(window.location.search);
+    const inviteCode = params.get('sala');
+    if (!inviteCode) return;
+
+    this.mode = 'online';
+    const joinInput = document.getElementById(
+      'join-code-input'
+    ) as HTMLInputElement;
+    joinInput.value = inviteCode.toUpperCase();
+    this.syncSetupModeUi();
+    this.online.joinRoom(inviteCode);
+  }
+
+  private handleOnlineStatusChange(
+    status: OnlineConnectionStatus,
+    detail?: string
+  ): void {
+    const badge = document.getElementById('online-status-badge')!;
+    const detailEl = document.getElementById('online-status-detail')!;
+    const entryActions = document.getElementById('online-entry-actions')!;
+    const activeRoom = document.getElementById('online-active-room')!;
+    const codeText = document.getElementById('online-room-code-text')!;
+    const shareInput = document.getElementById(
+      'online-share-url-input'
+    ) as HTMLInputElement;
+    const waLink = document.getElementById(
+      'whatsapp-share-link'
+    ) as HTMLAnchorElement;
+    const hudPill = document.getElementById('online-hud-pill')!;
+
+    badge.classList.remove('is-waiting', 'is-connected', 'is-error');
+
+    const inRoom =
+      status === 'creating' ||
+      status === 'waiting_guest' ||
+      status === 'joining' ||
+      status === 'connected' ||
+      (status === 'disconnected' && Boolean(this.online.roomCode));
+
+    entryActions.classList.toggle('hidden', inRoom);
+    activeRoom.classList.toggle('hidden', !inRoom);
+
+    if (this.online.roomCode) {
+      codeText.textContent = this.online.roomCode;
+      const shareUrl = this.online.getShareUrl();
+      shareInput.value = shareUrl;
+      const waText = `¡Entra a jugar JAQUE EN PR conmigo! Sala ${this.online.roomCode}: ${shareUrl}`;
+      waLink.href = `https://wa.me/?text=${encodeURIComponent(waText)}`;
+    }
+
+    switch (status) {
+      case 'idle':
+        badge.textContent = 'Sin sala';
+        detailEl.textContent =
+          'Crea una sala y envíale el enlace a tu amigo por WhatsApp, o escribe su código.';
+        break;
+      case 'creating':
+      case 'waiting_guest':
+        badge.textContent = '⏳ Esperando rival';
+        badge.classList.add('is-waiting');
+        detailEl.textContent =
+          detail ?? 'Sala creada. Comparte el enlace o código con tu rival.';
+        break;
+      case 'joining':
+        badge.textContent = '🔄 Conectando…';
+        badge.classList.add('is-waiting');
+        detailEl.textContent = detail ?? 'Conectando a la sala…';
+        break;
+      case 'connected':
+        badge.textContent = '🟢 Conectado en vivo';
+        badge.classList.add('is-connected');
+        detailEl.textContent =
+          detail ?? '¡Ambos conectados! Listos para arrancar.';
+        soundEngine.playPop();
+        if (this.online.role === 'guest') {
+          this.online.send({
+            type: 'guest_hello',
+            blackTeam: this.blackTeam,
+          });
+        } else if (this.online.role === 'host') {
+          this.broadcastLobbyState();
+        }
+        break;
+      case 'disconnected':
+        badge.textContent = '⚠️ Rival desconectado';
+        badge.classList.add('is-error');
+        detailEl.textContent =
+          detail ?? 'Se perdió la conexión con el otro jugador.';
+        break;
+      case 'error':
+        badge.textContent = '❌ Error';
+        badge.classList.add('is-error');
+        detailEl.textContent =
+          detail ?? 'No se pudo conectar. Intenta de nuevo.';
+        break;
+    }
+
+    if (this.mode === 'online') {
+      hudPill.classList.remove('hidden');
+      if (status === 'connected') {
+        hudPill.classList.remove('is-disconnected');
+        const roleLabel =
+          this.online.myColor === 'w' ? 'Blancas (Sur)' : 'Negras (Norte)';
+        hudPill.textContent = `🌐 Sala ${this.online.roomCode} • ${roleLabel}`;
+      } else {
+        hudPill.classList.add('is-disconnected');
+        hudPill.textContent = `⚠️ Sala ${this.online.roomCode || ''} desconectada`;
+      }
+    } else {
+      hudPill.classList.add('hidden');
+    }
+
+    this.syncSetupModeUi();
+    this.renderSetupTeams();
+  }
+
+  private broadcastLobbyState(): void {
+    if (this.mode !== 'online' || this.online.role !== 'host') return;
+    this.online.send({
+      type: 'lobby_state',
+      whiteTeam: this.whiteTeam,
+      blackTeam: this.blackTeam,
+      bonoEnabled: this.bonoEnabled,
+    });
+  }
+
+  private handleOnlineMessage(msg: OnlineMessage): void {
+    switch (msg.type) {
+      case 'guest_hello':
+      case 'guest_team': {
+        if (this.online.role === 'host') {
+          this.blackTeam = msg.blackTeam;
+          this.renderSetupTeams();
+          this.broadcastLobbyState();
+        }
+        return;
+      }
+
+      case 'lobby_state': {
+        if (this.online.role === 'guest') {
+          this.whiteTeam = msg.whiteTeam;
+          this.bonoEnabled = msg.bonoEnabled;
+          const bonoSwitch = document.getElementById(
+            'bono-switch'
+          ) as HTMLInputElement;
+          const bonoCaption = document.getElementById('bono-status-caption')!;
+          bonoSwitch.checked = this.bonoEnabled;
+          bonoCaption.textContent = this.bonoEnabled
+            ? 'Encendido por el anfitrión: 1 habilidad especial por equipo.'
+            : 'Apagado: ajedrez puro y clásico sin poderes.';
+          this.renderSetupTeams();
+        }
+        return;
+      }
+
+      case 'start_match': {
+        this.whiteTeam = msg.whiteTeam;
+        this.blackTeam = msg.blackTeam;
+        this.bonoEnabled = msg.bonoEnabled;
+        const bonoSwitch = document.getElementById(
+          'bono-switch'
+        ) as HTMLInputElement;
+        bonoSwitch.checked = this.bonoEnabled;
+        this.guestRequestedRematch = false;
+        soundEngine.playBono();
+        this.startNewMatch(true);
+        return;
+      }
+
+      case 'return_to_lobby': {
+        this.returnToSetup(true);
+        return;
+      }
+
+      case 'rematch_request': {
+        if (this.online.role === 'host') {
+          this.guestRequestedRematch = true;
+          const rematchBtn = document.getElementById('rematch-btn');
+          if (rematchBtn) {
+            rematchBtn.textContent = '🔄 ¡Tu rival pide Revancha! Arrancar';
+          }
+          soundEngine.playPop();
+        }
+        return;
+      }
+
+      default: {
+        // Queue gameplay actions sequentially so 3D combat animations never overlap
+        this.enqueueRemoteGameplayMessage(msg);
+      }
+    }
+  }
+
+  private enqueueRemoteGameplayMessage(msg: OnlineMessage): void {
+    this.remoteActionQueue = this.remoteActionQueue
+      .then(async () => {
+        await this.applyRemoteGameplayMessage(msg);
+      })
+      .catch(() => {
+        // Keep queue alive after any transient error
+      });
+  }
+
+  private async applyRemoteGameplayMessage(msg: OnlineMessage): Promise<void> {
+    if (!this.controller || !this.boardScene) return;
+
+    switch (msg.type) {
+      case 'standard_move':
+        await this.performStandardMove(msg.from, msg.to, msg.promotion, true);
+        break;
+      case 'bono_ppd_swap':
+        await this.executeAndAnimatePpdSwap(msg.sqA, msg.sqB, true);
+        break;
+      case 'bono_pnp_double_pawn':
+        await this.executeAndAnimatePnpDoublePawn(
+          msg.from,
+          msg.to,
+          msg.promotion,
+          true
+        );
+        break;
+      case 'bono_pip_revive':
+        await this.executeAndAnimatePipRevive(msg.targetSquare, true);
+        break;
+      case 'bono_rev_capture':
+        await this.executeAndAnimateRevCapture(msg.from, msg.to, true);
+        break;
+      case 'bono_gringo_freeze':
+        this.executeAndAnimateGringoFreeze(msg.targetSquare, true);
+        break;
+      case 'bono_politologos_primicia':
+        this.executeAndAnimatePolitologosPrimicia(true);
+        break;
+      case 'resign':
+        if (!this.controller.isGameOver()) {
+          this.controller.resign(msg.color);
+          this.showGameOverModal();
+        }
+        break;
+    }
+  }
+
   private populateBonoModal(): void {
     const grid = document.getElementById('bono-explanations-grid')!;
     grid.innerHTML = TEAM_ORDER.map((id) => {
@@ -133,46 +507,154 @@ class JaqueEnPrApp {
     }).join('');
   }
 
+  private syncSetupModeUi(): void {
+    const modeCpuBtn = document.getElementById('mode-cpu-btn')!;
+    const modePvpBtn = document.getElementById('mode-pvp-btn')!;
+    const modeOnlineBtn = document.getElementById('mode-online-btn')!;
+    const diffCard = document.getElementById('difficulty-card')!;
+    const onlineCard = document.getElementById('online-lobby-card')!;
+    const team1Col = document.getElementById('team1-grid')!.parentElement!;
+    const team2Col = document.getElementById('team2-grid')!.parentElement!;
+    const team2Heading = document.getElementById('team2-heading-text')!;
+    const bonoSwitch = document.getElementById(
+      'bono-switch'
+    ) as HTMLInputElement;
+    const startBtn = document.getElementById(
+      'start-match-btn'
+    ) as HTMLButtonElement;
+
+    modeCpuBtn.classList.toggle('active', this.mode === 'cpu');
+    modePvpBtn.classList.toggle('active', this.mode === 'pvp');
+    modeOnlineBtn.classList.toggle('active', this.mode === 'online');
+
+    diffCard.classList.toggle('hidden', this.mode !== 'cpu');
+    onlineCard.classList.toggle('hidden', this.mode !== 'online');
+
+    if (this.mode === 'cpu') {
+      team2Heading.textContent = 'Equipo 2 (Computadora — Negras)';
+      bonoSwitch.disabled = false;
+      team1Col.classList.remove('locked-column');
+      team2Col.classList.remove('locked-column');
+      startBtn.disabled = false;
+      startBtn.textContent = '¡ARRANCAR PARTIDA! ♟️';
+    } else if (this.mode === 'pvp') {
+      team2Heading.textContent = 'Equipo 2 (Jugador 2 — Negras)';
+      bonoSwitch.disabled = false;
+      team1Col.classList.remove('locked-column');
+      team2Col.classList.remove('locked-column');
+      startBtn.disabled = false;
+      startBtn.textContent = '¡ARRANCAR PARTIDA! ♟️';
+    } else {
+      // Online mode
+      const isGuest = this.online.role === 'guest';
+      const isHost = this.online.role === 'host';
+      const connected = this.online.isConnected();
+
+      bonoSwitch.disabled = isGuest;
+      team1Col.classList.toggle('locked-column', isGuest);
+      team2Col.classList.toggle('locked-column', isHost && connected);
+
+      if (isGuest) {
+        team2Heading.textContent = 'Tu Equipo Online (Jugador 2 — Negras)';
+        startBtn.disabled = true;
+        startBtn.textContent = connected
+          ? '⏳ Esperando que el anfitrión arranque…'
+          : '🔌 Conéctate a una sala primero';
+      } else if (isHost) {
+        team2Heading.textContent = connected
+          ? 'Equipo de tu Rival Online (Negras)'
+          : 'Equipo 2 (Esperando rival online…)';
+        startBtn.disabled = !connected;
+        startBtn.textContent = connected
+          ? '¡ARRANCAR PARTIDA ONLINE! 🌐♟️'
+          : '⏳ Esperando a que entre tu rival…';
+      } else {
+        team2Heading.textContent = 'Equipo 2 (Jugador 2 Online — Negras)';
+        startBtn.disabled = true;
+        startBtn.textContent = '🌐 Crea o únete a una sala arriba';
+      }
+    }
+
+    this.updateMatchupPreview();
+  }
+
   private bindSetupControls(): void {
     const modeCpuBtn = document.getElementById('mode-cpu-btn')!;
     const modePvpBtn = document.getElementById('mode-pvp-btn')!;
-    const diffCard = document.getElementById('difficulty-card')!;
+    const modeOnlineBtn = document.getElementById('mode-online-btn')!;
     const diffSelect = document.getElementById(
       'difficulty-select'
     ) as HTMLSelectElement;
-    const team2Heading = document.getElementById('team2-heading-text')!;
     const bonoSwitch = document.getElementById(
       'bono-switch'
     ) as HTMLInputElement;
     const bonoCaption = document.getElementById('bono-status-caption')!;
     const bonoInfoBtn = document.getElementById('bono-info-btn')!;
     const startBtn = document.getElementById('start-match-btn')!;
+    const createRoomBtn = document.getElementById('create-room-btn')!;
+    const joinRoomBtn = document.getElementById('join-room-btn')!;
+    const joinCodeInput = document.getElementById(
+      'join-code-input'
+    ) as HTMLInputElement;
+    const leaveRoomBtn = document.getElementById('leave-room-btn')!;
 
     // Ensure BONO starts OFF by default
     bonoSwitch.checked = false;
     this.bonoEnabled = false;
 
-    const updateModeUi = () => {
-      modeCpuBtn.classList.toggle('active', this.mode === 'cpu');
-      modePvpBtn.classList.toggle('active', this.mode === 'pvp');
-      diffCard.classList.toggle('hidden', this.mode !== 'cpu');
-      team2Heading.textContent =
-        this.mode === 'cpu'
-          ? 'Equipo 2 (Computadora — Negras)'
-          : 'Equipo 2 (Jugador 2 — Negras)';
-      this.updateMatchupPreview();
-    };
-
     modeCpuBtn.addEventListener('click', () => {
+      if (this.mode === 'online') this.online.disconnect();
       this.mode = 'cpu';
       soundEngine.playPop();
-      updateModeUi();
+      this.syncSetupModeUi();
+      this.renderSetupTeams();
     });
 
     modePvpBtn.addEventListener('click', () => {
+      if (this.mode === 'online') this.online.disconnect();
       this.mode = 'pvp';
       soundEngine.playPop();
-      updateModeUi();
+      this.syncSetupModeUi();
+      this.renderSetupTeams();
+    });
+
+    modeOnlineBtn.addEventListener('click', () => {
+      this.mode = 'online';
+      soundEngine.playPop();
+      this.syncSetupModeUi();
+      this.renderSetupTeams();
+      if (this.online.status === 'idle') {
+        this.online.createRoom();
+      }
+    });
+
+    createRoomBtn.addEventListener('click', () => {
+      soundEngine.playPop();
+      this.online.createRoom();
+    });
+
+    joinRoomBtn.addEventListener('click', () => {
+      soundEngine.playPop();
+      this.online.joinRoom(joinCodeInput.value);
+    });
+
+    joinCodeInput.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        soundEngine.playPop();
+        this.online.joinRoom(joinCodeInput.value);
+      }
+    });
+
+    leaveRoomBtn.addEventListener('click', () => {
+      soundEngine.playPop();
+      // Clear ?sala= query param if present
+      if (window.location.search.includes('sala=')) {
+        const cleanUrl = new URL(window.location.href);
+        cleanUrl.searchParams.delete('sala');
+        window.history.replaceState({}, '', cleanUrl.toString());
+      }
+      this.online.disconnect();
     });
 
     diffSelect.addEventListener('change', () => {
@@ -180,6 +662,10 @@ class JaqueEnPrApp {
     });
 
     bonoSwitch.addEventListener('change', () => {
+      if (this.mode === 'online' && this.online.role === 'guest') {
+        bonoSwitch.checked = this.bonoEnabled;
+        return;
+      }
       this.bonoEnabled = bonoSwitch.checked;
       soundEngine.playPop();
       if (this.bonoEnabled) {
@@ -192,6 +678,7 @@ class JaqueEnPrApp {
         bonoCaption.textContent =
           'Apagado: ajedrez puro y clásico sin poderes.';
       }
+      this.broadcastLobbyState();
       this.updateMatchupPreview();
     });
 
@@ -202,15 +689,31 @@ class JaqueEnPrApp {
     });
 
     startBtn.addEventListener('click', () => {
+      if (this.mode === 'online') {
+        if (this.online.role !== 'host' || !this.online.isConnected()) return;
+        this.online.send({
+          type: 'start_match',
+          whiteTeam: this.whiteTeam,
+          blackTeam: this.blackTeam,
+          bonoEnabled: this.bonoEnabled,
+        });
+      }
       soundEngine.playBono();
-      this.startNewMatch();
+      this.startNewMatch(true);
     });
   }
 
   private renderSetupTeams(): void {
+    const lockTeam1 = this.mode === 'online' && this.online.role === 'guest';
+    const lockTeam2 =
+      this.mode === 'online' &&
+      this.online.role === 'host' &&
+      this.online.isConnected();
+
     const renderGrid = (
       containerId: string,
       selectedId: TeamId,
+      locked: boolean,
       onPick: (id: TeamId) => void
     ) => {
       const container = document.getElementById(containerId)!;
@@ -226,6 +729,7 @@ class JaqueEnPrApp {
             data-team="${id}"
             style="--team-color: ${team.primaryColor}"
             aria-pressed="${isSel}"
+            ${locked ? 'disabled' : ''}
           >
             <div class="team-card-banner">
               <span class="team-badge-pill">${team.name}${team.has3DModels ? ' • ✨ 3D' : ''}</span>
@@ -258,6 +762,7 @@ class JaqueEnPrApp {
 
       container.querySelectorAll<HTMLButtonElement>('.team-card').forEach((btn) => {
         btn.addEventListener('click', () => {
+          if (btn.disabled) return;
           const picked = btn.dataset.team as TeamId;
           soundEngine.playPop();
           onPick(picked);
@@ -265,14 +770,22 @@ class JaqueEnPrApp {
       });
     };
 
-    renderGrid('team1-grid', this.whiteTeam, (id) => {
+    renderGrid('team1-grid', this.whiteTeam, lockTeam1, (id) => {
       this.whiteTeam = id;
       this.renderSetupTeams();
+      this.broadcastLobbyState();
     });
 
-    renderGrid('team2-grid', this.blackTeam, (id) => {
+    renderGrid('team2-grid', this.blackTeam, lockTeam2, (id) => {
       this.blackTeam = id;
       this.renderSetupTeams();
+      if (this.mode === 'online') {
+        if (this.online.role === 'guest') {
+          this.online.send({ type: 'guest_team', blackTeam: id });
+        } else {
+          this.broadcastLobbyState();
+        }
+      }
     });
 
     this.updateMatchupPreview();
@@ -283,16 +796,24 @@ class JaqueEnPrApp {
     const t1 = TEAMS[this.whiteTeam];
     const t2 = TEAMS[this.blackTeam];
     const modeLabel =
-      this.mode === 'cpu' ? 'Contra Computadora' : '2 Jugadores';
+      this.mode === 'cpu'
+        ? 'Contra Computadora'
+        : this.mode === 'online'
+          ? this.online.roomCode
+            ? `🌐 Online (Sala ${this.online.roomCode})`
+            : '🌐 Online'
+          : '2 Jugadores Local';
     const bonoLabel = this.bonoEnabled ? '⚡ Con BONO' : '♟️ Ajedrez puro';
     el.innerHTML = `${t1.name} (${t1.nickname}) <span style="color:#fbbf24">VS</span> ${t2.name} (${t2.nickname}) • <span style="color:#94a3b8">${modeLabel} • ${bonoLabel}</span>`;
   }
 
   // ==================== MATCH LIFECYCLE ====================
 
-  private startNewMatch(): void {
+  private startNewMatch(_fromOnlineSync = false): void {
     this.matchSessionId++;
     const session = this.matchSessionId;
+    this.guestRequestedRematch = false;
+    this.remoteActionQueue = Promise.resolve();
     this.stopIntroVideos();
     this.confetti.stop();
     if (this.gameoverModal.open) this.gameoverModal.close();
@@ -336,7 +857,20 @@ class JaqueEnPrApp {
       .getElementById('undo-btn')!
       .classList.toggle('hidden', this.mode !== 'cpu');
 
-    this.boardScene.setCameraPreset('white');
+    const hudPill = document.getElementById('online-hud-pill')!;
+    if (this.mode === 'online') {
+      hudPill.classList.remove('hidden', 'is-disconnected');
+      const roleLabel =
+        this.online.myColor === 'w' ? 'Blancas (Sur)' : 'Negras (Norte)';
+      hudPill.textContent = `🌐 Sala ${this.online.roomCode} • ${roleLabel}`;
+    } else {
+      hudPill.classList.add('hidden');
+    }
+
+    // In Online mode, Guest (Black) starts looking from the North so they see their own team from the front!
+    const defaultCam =
+      this.mode === 'online' && this.online.myColor === 'b' ? 'black' : 'white';
+    this.boardScene.setCameraPreset(defaultCam);
     this.syncFullBoardAndHud();
 
     // Present Equipo 1 (top) CONTRA Equipo 2 (bottom), then transition to the 3D board
@@ -549,7 +1083,12 @@ class JaqueEnPrApp {
     document.getElementById('resign-btn')!.addEventListener('click', () => {
       if (!this.controller || this.controller.isGameOver()) return;
       const turn = this.controller.turn();
-      const resigningColor: Color = this.mode === 'cpu' ? 'w' : turn;
+      const resigningColor: Color =
+        this.mode === 'online'
+          ? this.online.myColor
+          : this.mode === 'cpu'
+            ? 'w'
+            : turn;
       const team = TEAMS[this.controller.getTeamForColor(resigningColor)];
       document.getElementById(
         'resign-modal-text'
@@ -563,22 +1102,53 @@ class JaqueEnPrApp {
       this.resignModal.returnValue = '';
       if (val === 'confirm' && this.controller && !this.controller.isGameOver()) {
         const resigningColor: Color =
-          this.mode === 'cpu' ? 'w' : this.controller.turn();
+          this.mode === 'online'
+            ? this.online.myColor
+            : this.mode === 'cpu'
+              ? 'w'
+              : this.controller.turn();
         this.controller.resign(resigningColor);
+        if (this.mode === 'online') {
+          this.online.send({ type: 'resign', color: resigningColor });
+        }
         this.showGameOverModal();
       }
     });
 
     document.getElementById('new-game-btn')!.addEventListener('click', () => {
-      this.returnToSetup();
+      this.returnToSetup(false);
     });
 
     document.getElementById('rematch-btn')!.addEventListener('click', () => {
+      if (this.mode === 'online') {
+        if (!this.online.isConnected()) {
+          this.returnToSetup(true);
+          return;
+        }
+        if (this.online.role === 'host') {
+          this.online.send({
+            type: 'start_match',
+            whiteTeam: this.whiteTeam,
+            blackTeam: this.blackTeam,
+            bonoEnabled: this.bonoEnabled,
+          });
+          this.startNewMatch(true);
+        } else {
+          this.online.send({ type: 'rematch_request' });
+          const rematchBtn = document.getElementById(
+            'rematch-btn'
+          ) as HTMLButtonElement;
+          rematchBtn.disabled = true;
+          rematchBtn.textContent = '⏳ Esperando al anfitrión…';
+          soundEngine.playPop();
+        }
+        return;
+      }
       this.startNewMatch();
     });
 
     document.getElementById('back-setup-btn')!.addEventListener('click', () => {
-      this.returnToSetup();
+      this.returnToSetup(false);
     });
 
     document.getElementById('ingame-bono-help-btn')!.addEventListener('click', () => {
@@ -594,15 +1164,21 @@ class JaqueEnPrApp {
     });
   }
 
-  private returnToSetup(): void {
+  private returnToSetup(fromOnlineSync = false): void {
     this.matchSessionId++;
     this.isCpuThinking = false;
+    this.guestRequestedRematch = false;
     this.stopIntroVideos();
     this.boardScene?.skipCurrentAnimation();
     this.confetti.stop();
     if (this.gameoverModal.open) this.gameoverModal.close();
+    if (this.mode === 'online' && !fromOnlineSync && this.online.isConnected()) {
+      this.online.send({ type: 'return_to_lobby' });
+    }
     this.gameScreen.classList.add('hidden');
     this.setupScreen.classList.remove('hidden');
+    this.syncSetupModeUi();
+    this.renderSetupTeams();
   }
 
   private updateMuteButton(): void {
@@ -621,6 +1197,12 @@ class JaqueEnPrApp {
     if (this.isIntroPlaying) return;
     if (this.controller.isGameOver() || this.isCpuThinking) return;
     if (this.mode === 'cpu' && this.controller.turn() === 'b') return;
+    if (
+      this.mode === 'online' &&
+      this.controller.turn() !== this.online.myColor
+    ) {
+      return;
+    }
 
     // Handle active BONO interactive selection first
     if (this.bonoState) {
@@ -729,7 +1311,8 @@ class JaqueEnPrApp {
   private async performStandardMove(
     from: Square,
     to: Square,
-    promotion: PieceSymbol = 'q'
+    promotion: PieceSymbol = 'q',
+    isRemote = false
   ): Promise<void> {
     if (!this.controller || !this.boardScene) return;
     const session = this.matchSessionId;
@@ -739,6 +1322,15 @@ class JaqueEnPrApp {
 
     const outcome = this.controller.executeStandardMove(from, to, promotion);
     if (!outcome) return;
+
+    if (this.mode === 'online' && !isRemote) {
+      this.online.send({
+        type: 'standard_move',
+        from,
+        to,
+        promotion,
+      });
+    }
 
     document.getElementById('primicia-banner')!.classList.add('hidden');
     this.refreshBoardHighlights();
@@ -901,6 +1493,7 @@ class JaqueEnPrApp {
     if (this.isCpuThinking || this.boardScene.isAnimating()) return;
 
     const color = this.controller.turn();
+    if (this.mode === 'online' && color !== this.online.myColor) return;
     if (!this.controller.canUseBono(color)) return;
 
     this.selectedSquare = null;
@@ -953,22 +1546,158 @@ class JaqueEnPrApp {
         break;
       }
       case 'politologos': {
-        const res = this.controller.executePolitologosPrimicia();
-        if (res && res.kind === 'primicia') {
-          soundEngine.playBono();
-          const banner = document.getElementById('primicia-banner')!;
-          document.getElementById(
-            'primicia-text'
-          )!.textContent = `El panel recomienda mover a ${res.piece.personName} de ${res.from.toUpperCase()} a ${res.to.toUpperCase()} (${res.san}).`;
-          banner.classList.remove('hidden');
-          this.refreshBoardHighlights();
-          this.updateTopAndSideHud();
-        }
+        this.executeAndAnimatePolitologosPrimicia(false);
         return;
       }
     }
 
     this.refreshBoardHighlights();
+  }
+
+  private async executeAndAnimatePpdSwap(
+    sqA: Square,
+    sqB: Square,
+    isRemote: boolean
+  ): Promise<void> {
+    if (!this.controller || !this.boardScene) return;
+    const res = this.controller.executePpdSwap(sqA, sqB);
+    if (res && res.kind === 'swap') {
+      if (this.mode === 'online' && !isRemote) {
+        this.online.send({ type: 'bono_ppd_swap', sqA, sqB });
+      }
+      soundEngine.playBono();
+      this.updateTopAndSideHud();
+      await this.boardScene.animateBonoSwap(res.pieceA, sqA, res.pieceB, sqB);
+      await this.afterTurnAdvance();
+    }
+  }
+
+  private async executeAndAnimatePnpDoublePawn(
+    from: Square,
+    to: Square,
+    promo: PieceSymbol,
+    isRemote: boolean
+  ): Promise<void> {
+    if (!this.controller || !this.boardScene) return;
+    const res = this.controller.executePnpDoublePawn(from, to, promo);
+    if (res && res.kind === 'double_pawn') {
+      if (this.mode === 'online' && !isRemote) {
+        this.online.send({
+          type: 'bono_pnp_double_pawn',
+          from,
+          to,
+          promotion: promo,
+        });
+      }
+      soundEngine.playBono();
+      this.updateTopAndSideHud();
+      await this.boardScene.animateStandardMove({
+        mover: res.piece,
+        moverTypeBeforePromotion: 'p',
+        from,
+        to,
+        promotedTo: res.promotedTo,
+      });
+      await this.afterTurnAdvance();
+    }
+  }
+
+  private async executeAndAnimatePipRevive(
+    targetSquare: Square,
+    isRemote: boolean
+  ): Promise<void> {
+    if (!this.controller || !this.boardScene) return;
+    const color = this.controller.turn();
+    const res = this.controller.executePipRevive(targetSquare);
+    if (res && res.kind === 'revive_pawn') {
+      if (this.mode === 'online' && !isRemote) {
+        this.online.send({ type: 'bono_pip_revive', targetSquare });
+      }
+      soundEngine.playBono();
+      this.updateTopAndSideHud();
+      await this.boardScene.animateBonoRevive(
+        res.piece,
+        res.to,
+        this.controller.capturedPieces[color]
+      );
+      await this.afterTurnAdvance();
+    }
+  }
+
+  private async executeAndAnimateRevCapture(
+    from: Square,
+    to: Square,
+    isRemote: boolean
+  ): Promise<void> {
+    if (!this.controller || !this.boardScene) return;
+    const res = this.controller.executeRevBackwardCapture(from, to);
+    if (res && res.kind === 'backward_capture') {
+      if (this.mode === 'online' && !isRemote) {
+        this.online.send({ type: 'bono_rev_capture', from, to });
+      }
+      soundEngine.playBono();
+      const benchIdx =
+        this.controller.capturedPieces[res.victim.color].length - 1;
+      this.updateTopAndSideHud();
+      await this.boardScene.animateStandardMove({
+        mover: res.attacker,
+        moverTypeBeforePromotion: 'p',
+        from,
+        to,
+        capturedPiece: res.victim,
+        capturedSquare: to,
+        benchSeatIndex: benchIdx,
+      });
+      await this.afterTurnAdvance();
+    }
+  }
+
+  private executeAndAnimateGringoFreeze(
+    targetSquare: Square,
+    isRemote: boolean
+  ): void {
+    if (!this.controller || !this.boardScene) return;
+    const res = this.controller.executeGringoFreeze(targetSquare);
+    if (res && res.kind === 'freeze') {
+      if (this.mode === 'online' && !isRemote) {
+        this.online.send({ type: 'bono_gringo_freeze', targetSquare });
+      }
+      soundEngine.playBono();
+      this.boardScene.spawnComicBurst(
+        this.boardScene
+          .squareToWorld(targetSquare)
+          .add({ x: 0, y: 1.75, z: 0 } as never),
+        '🧊 ¡PROMESA!',
+        '#38bdf8'
+      );
+      this.refreshBoardHighlights();
+      this.updateTopAndSideHud();
+    }
+  }
+
+  private executeAndAnimatePolitologosPrimicia(isRemote: boolean): void {
+    if (!this.controller || !this.boardScene) return;
+    const res = this.controller.executePolitologosPrimicia();
+    if (res && res.kind === 'primicia') {
+      if (this.mode === 'online' && !isRemote) {
+        this.online.send({ type: 'bono_politologos_primicia' });
+      }
+      soundEngine.playBono();
+      const banner = document.getElementById('primicia-banner')!;
+      if (isRemote) {
+        // Keep secret move hidden from opponent while informing them Primicia was aired
+        this.controller.primiciaSuggestion = null;
+        document.getElementById('primicia-text')!.textContent =
+          '¡Tu rival de Los Politólogos acaba de activar su PRIMICIA en vivo!';
+      } else {
+        document.getElementById(
+          'primicia-text'
+        )!.textContent = `El panel recomienda mover a ${res.piece.personName} de ${res.from.toUpperCase()} a ${res.to.toUpperCase()} (${res.san}).`;
+      }
+      banner.classList.remove('hidden');
+      this.refreshBoardHighlights();
+      this.updateTopAndSideHud();
+    }
   }
 
   private showBonoBanner(msg: string): void {
@@ -1012,18 +1741,7 @@ class JaqueEnPrApp {
         const firstSq = this.bonoState.firstSq;
         this.selectedSquare = null;
         this.cancelBonoInteractive();
-        const res = this.controller.executePpdSwap(firstSq, sq);
-        if (res && res.kind === 'swap') {
-          soundEngine.playBono();
-          this.updateTopAndSideHud();
-          await this.boardScene.animateBonoSwap(
-            res.pieceA,
-            firstSq,
-            res.pieceB,
-            sq
-          );
-          await this.afterTurnAdvance();
-        }
+        await this.executeAndAnimatePpdSwap(firstSq, sq, false);
         break;
       }
 
@@ -1059,36 +1777,14 @@ class JaqueEnPrApp {
             this.controller.getTeamForColor(color)
           );
         }
-        const res = this.controller.executePnpDoublePawn(from, to, promo);
-        if (res && res.kind === 'double_pawn') {
-          soundEngine.playBono();
-          this.updateTopAndSideHud();
-          await this.boardScene.animateStandardMove({
-            mover: res.piece,
-            moverTypeBeforePromotion: 'p',
-            from,
-            to,
-            promotedTo: res.promotedTo,
-          });
-          await this.afterTurnAdvance();
-        }
+        await this.executeAndAnimatePnpDoublePawn(from, to, promo, false);
         break;
       }
 
       case 'pip_revive': {
         if (!this.bonoState.targets.includes(sq)) return;
         this.cancelBonoInteractive();
-        const res = this.controller.executePipRevive(sq);
-        if (res && res.kind === 'revive_pawn') {
-          soundEngine.playBono();
-          this.updateTopAndSideHud();
-          await this.boardScene.animateBonoRevive(
-            res.piece,
-            res.to,
-            this.controller.capturedPieces[color]
-          );
-          await this.afterTurnAdvance();
-        }
+        await this.executeAndAnimatePipRevive(sq, false);
         break;
       }
 
@@ -1113,40 +1809,14 @@ class JaqueEnPrApp {
         const from = this.bonoState.from;
         this.selectedSquare = null;
         this.cancelBonoInteractive();
-        const res = this.controller.executeRevBackwardCapture(from, sq);
-        if (res && res.kind === 'backward_capture') {
-          soundEngine.playBono();
-          const benchIdx =
-            this.controller.capturedPieces[res.victim.color].length - 1;
-          this.updateTopAndSideHud();
-          await this.boardScene.animateStandardMove({
-            mover: res.attacker,
-            moverTypeBeforePromotion: 'p',
-            from,
-            to: sq,
-            capturedPiece: res.victim,
-            capturedSquare: sq,
-            benchSeatIndex: benchIdx,
-          });
-          await this.afterTurnAdvance();
-        }
+        await this.executeAndAnimateRevCapture(from, sq, false);
         break;
       }
 
       case 'gringo_freeze': {
         if (!this.bonoState.targets.includes(sq)) return;
         this.cancelBonoInteractive();
-        const res = this.controller.executeGringoFreeze(sq);
-        if (res && res.kind === 'freeze') {
-          soundEngine.playBono();
-          this.boardScene.spawnComicBurst(
-            this.boardScene.squareToWorld(sq).add({ x: 0, y: 1.75, z: 0 } as never),
-            '🧊 ¡PROMESA!',
-            '#38bdf8'
-          );
-          this.refreshBoardHighlights();
-          this.updateTopAndSideHud();
-        }
+        this.executeAndAnimateGringoFreeze(sq, false);
         break;
       }
     }
@@ -1247,9 +1917,13 @@ class JaqueEnPrApp {
         ? turn === 'w'
           ? 'Tu turno'
           : 'Pensando CPU…'
-        : turn === 'w'
-          ? 'Equipo 1'
-          : 'Equipo 2';
+        : this.mode === 'online'
+          ? turn === this.online.myColor
+            ? '🟢 Tu turno'
+            : '⏳ Turno del rival'
+          : turn === 'w'
+            ? 'Equipo 1'
+            : 'Equipo 2';
     turnPill.textContent = `${sideText}: ${activeTeam.name} (${activeTeam.nickname})`;
     turnPill.style.borderColor = activeTeam.primaryColor;
 
@@ -1269,7 +1943,12 @@ class JaqueEnPrApp {
       bonoPanel.classList.add('hidden');
     } else {
       bonoPanel.classList.remove('hidden');
-      const hudColor: Color = this.mode === 'cpu' ? 'w' : turn;
+      const hudColor: Color =
+        this.mode === 'online'
+          ? this.online.myColor
+          : this.mode === 'cpu'
+            ? 'w'
+            : turn;
       const bTeam = TEAMS[this.controller.getTeamForColor(hudColor)];
       const used = this.controller.bonoUsed[hudColor];
       const canAct =
@@ -1477,6 +2156,21 @@ class JaqueEnPrApp {
         <img src="${k2.frontImg}" alt="${k2.personName}" />
       `;
       summaryEl.textContent = this.controller.getDrawReason();
+    }
+
+    const rematchBtn = document.getElementById(
+      'rematch-btn'
+    ) as HTMLButtonElement;
+    rematchBtn.disabled = false;
+    if (this.mode === 'online') {
+      rematchBtn.textContent =
+        this.online.role === 'host'
+          ? this.guestRequestedRematch
+            ? '🔄 ¡Tu rival pide Revancha! Arrancar'
+            : '🔄 Jugar Revancha Online'
+          : '🔄 Pedir Revancha';
+    } else {
+      rematchBtn.textContent = '🔄 Jugar Revancha';
     }
 
     setTimeout(() => {

@@ -37,14 +37,21 @@
                 id="mode-cpu-btn"
                 class="seg-btn active"
               >
-                🤖 Contra Computadora
+                🤖 Contra CPU
               </button>
               <button
                 type="button"
                 id="mode-pvp-btn"
                 class="seg-btn"
               >
-                👥 2 Jugadores
+                👥 2 Local
+              </button>
+              <button
+                type="button"
+                id="mode-online-btn"
+                class="seg-btn"
+              >
+                🌐 Online
               </button>
             </div>
           </div>
@@ -59,6 +66,99 @@
               <option value="medium">Medio (analista táctico)</option>
               <option value="hard">Fuerte (estratega de campaña)</option>
             </select>
+          </div>
+
+          <!-- Panel Sala Online (visible en modo Online) -->
+          <div class="control-card online-lobby-card hidden" id="online-lobby-card">
+            <div class="online-card-header">
+              <span class="control-label">🌐 Sala Online (2 lugares distintos)</span>
+              <span id="online-status-badge" class="online-status-badge">Sin sala</span>
+            </div>
+
+            <!-- Acciones iniciales: Crear o Unirse -->
+            <div id="online-entry-actions" class="online-entry-actions">
+              <button
+                type="button"
+                id="create-room-btn"
+                class="online-primary-btn"
+              >
+                ➕ Crear Sala Nueva
+              </button>
+              <div class="online-join-row">
+                <input
+                  id="join-code-input"
+                  type="text"
+                  maxlength="8"
+                  placeholder="Código (ej. K7P4R)"
+                  aria-label="Código de sala para unirse"
+                  class="online-code-input"
+                  autocomplete="off"
+                />
+                <button
+                  type="button"
+                  id="join-room-btn"
+                  class="online-secondary-btn"
+                >
+                  Unirse
+                </button>
+              </div>
+            </div>
+
+            <!-- Panel activo cuando ya creaste o te uniste a una sala -->
+            <div id="online-active-room" class="online-active-room hidden">
+              <div class="online-room-code-row">
+                <div class="online-code-box">
+                  <span class="online-code-caption">CÓDIGO:</span>
+                  <strong id="online-room-code-text" class="online-code-value">-----</strong>
+                </div>
+
+                <input
+                  id="online-share-url-input"
+                  type="text"
+                  readonly
+                  class="sr-only-copy-source"
+                  tabindex="-1"
+                  aria-hidden="true"
+                />
+
+                <span class="copy-wrap">
+                  <button
+                    type="button"
+                    id="copy-link-btn"
+                    class="copy-link-btn"
+                    command="--copy"
+                    commandfor="online-share-url-input"
+                  >
+                    <span class="copy-icon" aria-hidden="true">📋</span>
+                    <span>Copiar enlace</span>
+                  </button>
+                  <span class="copy-tip" role="status"></span>
+                </span>
+
+                <a
+                  id="whatsapp-share-link"
+                  href="#"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  class="whatsapp-pill-btn"
+                >
+                  📲 WhatsApp
+                </a>
+
+                <button
+                  type="button"
+                  id="leave-room-btn"
+                  class="online-leave-btn"
+                  title="Salir o cerrar esta sala"
+                >
+                  ✕
+                </button>
+              </div>
+            </div>
+
+            <p id="online-status-detail" class="bono-caption">
+              Crea una sala y envíale el enlace a tu amigo por WhatsApp, o escribe su código.
+            </p>
           </div>
 
           <!-- Interruptor BONO (apagado por defecto) -->
@@ -195,6 +295,7 @@
       <header class="hud-topbar">
         <div class="topbar-brand">
           <span class="brand-badge">JAQUE EN PR</span>
+          <div id="online-hud-pill" class="online-hud-pill hidden"></div>
           <div id="turn-indicator" class="turn-pill">Turno</div>
           <div id="check-alert" class="check-pill hidden">
             🚨 ¡JAQUE AL REY!
