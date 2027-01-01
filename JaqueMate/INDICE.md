@@ -2,7 +2,7 @@
 
 Formato: 3–6 s, 16:9, grito «¡JAQUE MATE!». Nombre: `Dama-<EQUIPO>-jaque-a-Rey-<EQUIPO>.mp4`
 
-**Estado al 1-ene-2027: 24 de 30 listos** (más variante `GRINGO2`). Completos: PNP (5/5), PPD (5/5), REVOLUCIONARIO (5/5) y POLITOLOGOS (5/5); PIP (4/5); faltan 6 (1 de PIP y 5 de GRINGO).
+**Estado al 1-ene-2027: 29 de 30 listos** (más variante `GRINGO2`). Completos: PNP (5/5), PPD (5/5), REVOLUCIONARIO (5/5), GRINGO (5/5) y POLITOLOGOS (5/5); PIP (4/5 — solo falta `Dama-PIP-jaque-a-Rey-PPD.mp4`).
 
 | Dama | Rey | Movida | Archivo | Estado |
 |---|---|---|---|---|
@@ -26,11 +26,11 @@ Formato: 3–6 s, 16:9, grito «¡JAQUE MATE!». Nombre: `Dama-<EQUIPO>-jaque-a-
 | REVOLUCIONARIO Lolita | PIP Dalmau | Empujón con el hombro | Dama-REVOLUCIONARIO-jaque-a-Rey-PIP.mp4 | ✅ |
 | REVOLUCIONARIO Lolita | GRINGO Trump | Lo mete en un saco y lo tira | Dama-REVOLUCIONARIO-jaque-a-Rey-GRINGO.mp4 | ✅ (+ variante GRINGO2) |
 | REVOLUCIONARIO Lolita | POLITOLOGOS Jay | Patada giratoria con falda | Dama-REVOLUCIONARIO-jaque-a-Rey-POLITOLOGOS.mp4 | ✅ |
-| GRINGO Hillary | PPD Pablo José | Sello gigante VETO, queda plano | Dama-GRINGO-jaque-a-Rey-PPD.mp4 | ⏳ |
-| GRINGO Hillary | PNP Thomas | Carpeta de documentos lo entierra en papeles | Dama-GRINGO-jaque-a-Rey-PNP.mp4 | ⏳ |
-| GRINGO Hillary | PIP Dalmau | Empujón con maletín | Dama-GRINGO-jaque-a-Rey-PIP.mp4 | ⏳ |
-| GRINGO Hillary | REVOLUCIONARIO Albizu | Botón rojo, trampilla bajo el Rey | Dama-GRINGO-jaque-a-Rey-REVOLUCIONARIO.mp4 | ⏳ |
-| GRINGO Hillary | POLITOLOGOS Jay | Ventilador de billetes lo arrastra | Dama-GRINGO-jaque-a-Rey-POLITOLOGOS.mp4 | ⏳ |
+| GRINGO Hillary | PPD Pablo José | Sello gigante VETO, queda plano | Dama-GRINGO-jaque-a-Rey-PPD.mp4 | ✅ |
+| GRINGO Hillary | PNP Thomas | Carpeta de documentos lo entierra en papeles | Dama-GRINGO-jaque-a-Rey-PNP.mp4 | ✅ |
+| GRINGO Hillary | PIP Dalmau | Empujón con maletín | Dama-GRINGO-jaque-a-Rey-PIP.mp4 | ✅ |
+| GRINGO Hillary | REVOLUCIONARIO Albizu | Botón rojo, trampilla bajo el Rey | Dama-GRINGO-jaque-a-Rey-REVOLUCIONARIO.mp4 | ✅ |
+| GRINGO Hillary | POLITOLOGOS Jay | Ventilador de billetes lo arrastra | Dama-GRINGO-jaque-a-Rey-POLITOLOGOS.mp4 | ✅ |
 | POLITOLOGOS Alexandra | PPD Pablo José | Micrófono gigante lo tumba | Dama-POLITOLOGOS-jaque-a-Rey-PPD.mp4 | ✅ |
 | POLITOLOGOS Alexandra | PNP Thomas | Flash de cámara lo ciega y cae | Dama-POLITOLOGOS-jaque-a-Rey-PNP.mp4 | ✅ |
 | POLITOLOGOS Alexandra | PIP Dalmau | Periódico gigante lo envuelve | Dama-POLITOLOGOS-jaque-a-Rey-PIP.mp4 | ✅ |

@@ -64,6 +64,11 @@ class JaqueEnPrApp {
   private introSkipResolver: (() => void) | null = null;
   private isQueenMateVideoPlaying = false;
   private queenMateSkipResolver: (() => void) | null = null;
+  private lastQueenMateTeams: {
+    winnerTeamId: TeamId;
+    loserTeamId: TeamId;
+  } | null = null;
+  private isReplayingFromNewspaper = false;
   private matchSessionId = 0;
 
   // DOM elements
@@ -824,6 +829,8 @@ class JaqueEnPrApp {
     this.matchSessionId++;
     const session = this.matchSessionId;
     this.guestRequestedRematch = false;
+    this.lastQueenMateTeams = null;
+    this.isReplayingFromNewspaper = false;
     this.remoteActionQueue = Promise.resolve();
     this.stopIntroVideos();
     this.stopQueenMateVideo();
@@ -1092,8 +1099,15 @@ class JaqueEnPrApp {
       }
     });
 
+    document
+      .getElementById('replay-queen-mate-btn')!
+      .addEventListener('click', () => {
+        void this.replayQueenMateFromNewspaper();
+      });
+
     this.gameoverModal.addEventListener('close', () => {
       if (
+        !this.isReplayingFromNewspaper &&
         this.controller?.isGameOver() &&
         !this.gameScreen.classList.contains('hidden')
       ) {
@@ -1219,6 +1233,8 @@ class JaqueEnPrApp {
     this.matchSessionId++;
     this.isCpuThinking = false;
     this.guestRequestedRematch = false;
+    this.lastQueenMateTeams = null;
+    this.isReplayingFromNewspaper = false;
     this.stopIntroVideos();
     this.stopQueenMateVideo();
     this.boardScene?.skipCurrentAnimation();
@@ -2265,6 +2281,34 @@ class JaqueEnPrApp {
     this.queenMateOverlay.classList.remove('queen-mate-fading');
   }
 
+  private async replayQueenMateFromNewspaper(): Promise<void> {
+    if (!this.lastQueenMateTeams || this.isQueenMateVideoPlaying) return;
+    const session = this.matchSessionId;
+    const { winnerTeamId, loserTeamId } = this.lastQueenMateTeams;
+
+    this.isReplayingFromNewspaper = true;
+    document.getElementById('reopen-gameover-btn')!.classList.add('hidden');
+    if (this.gameoverModal.open) {
+      this.gameoverModal.close();
+    }
+
+    await this.playQueenCheckmateVideoIfAvailable(
+      winnerTeamId,
+      loserTeamId,
+      session
+    );
+
+    this.isReplayingFromNewspaper = false;
+    if (
+      session === this.matchSessionId &&
+      this.controller?.isGameOver() &&
+      !this.gameScreen.classList.contains('hidden') &&
+      !this.gameoverModal.open
+    ) {
+      this.gameoverModal.showModal();
+    }
+  }
+
   private async showGameOverModal(): Promise<void> {
     if (!this.controller || !this.boardScene) return;
     const session = this.matchSessionId;
@@ -2273,7 +2317,10 @@ class JaqueEnPrApp {
     const subEl = document.getElementById('gameover-subheadline')!;
     const heroesEl = document.getElementById('gameover-heroes')!;
     const summaryEl = document.getElementById('gameover-summary')!;
+    const replayBtn = document.getElementById('replay-queen-mate-btn')!;
     document.getElementById('reopen-gameover-btn')!.classList.add('hidden');
+    replayBtn.classList.add('hidden');
+    this.lastQueenMateTeams = null;
 
     let playedQueenMateVideo = false;
 
@@ -2302,6 +2349,13 @@ class JaqueEnPrApp {
           !this.boardScene
         ) {
           return;
+        }
+        if (playedQueenMateVideo) {
+          this.lastQueenMateTeams = {
+            winnerTeamId: winTeamId,
+            loserTeamId: loseTeamId,
+          };
+          replayBtn.classList.remove('hidden');
         }
       }
 
