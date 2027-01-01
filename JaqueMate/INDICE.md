@@ -2,7 +2,7 @@
 
 Formato: 3–6 s, 16:9, grito «¡JAQUE MATE!». Nombre: `Dama-<EQUIPO>-jaque-a-Rey-<EQUIPO>.mp4`
 
-**Estado al 1-ene-2027: 10 de 30 listos** (más variante `GRINGO2`). El generador limita a 6 videos por petición; faltan 20.
+**Estado al 1-ene-2027: 13 de 30 listos** (más variante `GRINGO2`). PNP (5/5) y REVOLUCIONARIO (5/5) completos; faltan 17.
 
 | Dama | Rey | Movida | Archivo | Estado |
 |---|---|---|---|---|
@@ -22,10 +22,10 @@ Formato: 3–6 s, 16:9, grito «¡JAQUE MATE!». Nombre: `Dama-<EQUIPO>-jaque-a-
 | PIP María de Lourdes | GRINGO Trump | Megáfono, onda de sonido lo tumba | Dama-PIP-jaque-a-Rey-GRINGO.mp4 | ⏳ |
 | PIP María de Lourdes | POLITOLOGOS Jay | Empujón con cartel de protesta | Dama-PIP-jaque-a-Rey-POLITOLOGOS.mp4 | ⏳ |
 | REVOLUCIONARIO Lolita | PPD Pablo José | Lo agarra por la corbata y lo arrastra | Dama-REVOLUCIONARIO-jaque-a-Rey-PPD.mp4 | ✅ |
-| REVOLUCIONARIO Lolita | PNP Thomas | Lo amarra con soga como trompo | Dama-REVOLUCIONARIO-jaque-a-Rey-PNP.mp4 | ⏳ |
-| REVOLUCIONARIO Lolita | PIP Dalmau | Empujón con el hombro | Dama-REVOLUCIONARIO-jaque-a-Rey-PIP.mp4 | ⏳ |
+| REVOLUCIONARIO Lolita | PNP Thomas | Lo amarra con soga como trompo | Dama-REVOLUCIONARIO-jaque-a-Rey-PNP.mp4 | ✅ |
+| REVOLUCIONARIO Lolita | PIP Dalmau | Empujón con el hombro | Dama-REVOLUCIONARIO-jaque-a-Rey-PIP.mp4 | ✅ |
 | REVOLUCIONARIO Lolita | GRINGO Trump | Lo mete en un saco y lo tira | Dama-REVOLUCIONARIO-jaque-a-Rey-GRINGO.mp4 | ✅ (+ variante GRINGO2) |
-| REVOLUCIONARIO Lolita | POLITOLOGOS Jay | Patada giratoria con falda | Dama-REVOLUCIONARIO-jaque-a-Rey-POLITOLOGOS.mp4 | ⏳ |
+| REVOLUCIONARIO Lolita | POLITOLOGOS Jay | Patada giratoria con falda | Dama-REVOLUCIONARIO-jaque-a-Rey-POLITOLOGOS.mp4 | ✅ |
 | GRINGO Hillary | PPD Pablo José | Sello gigante VETO, queda plano | Dama-GRINGO-jaque-a-Rey-PPD.mp4 | ⏳ |
 | GRINGO Hillary | PNP Thomas | Carpeta de documentos lo entierra en papeles | Dama-GRINGO-jaque-a-Rey-PNP.mp4 | ⏳ |
 | GRINGO Hillary | PIP Dalmau | Empujón con maletín | Dama-GRINGO-jaque-a-Rey-PIP.mp4 | ⏳ |
