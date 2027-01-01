@@ -21,6 +21,10 @@ Juego web 3D de ajedrez político y sátira caricaturesca de Puerto Rico constru
 
 Antes de iniciar cada partida (o revancha), una pantalla de duelo presenta en video a **Equipo 1** arriba, **«CONTRA»** en el centro y **Equipo 2** abajo (`ppd_intro.mp4`, `pnp_intro.mp4`, `pip_intro.mp4`, `revolucionario_intro.mp4`, `gringo_intro.mp4`, `politologos_intro.mp4`), con opción de silenciar audio o saltar directo al tablero 3D.
 
+## Videos de Jaque Mate de la Dama (`public/videos/jaquemate/*.mp4`)
+
+Cuando la **Dama (Reina)** da el **Jaque Mate**, aparece en el centro de la pantalla el video especial `Dama-<GANADOR>-jaque-a-Rey-<PERDEDOR>.mp4` definido en [`JaqueMate/INDICE.md`](./JaqueMate/INDICE.md), y al terminar regresa al tablero 3D con todas las piezas ganadoras celebrando. Al ir agregando los videos restantes en `public/videos/jaquemate/` con ese mismo nombre, el juego los detecta y reproduce automáticamente.
+
 ## Animaciones Esqueléticas 3D (`public/modelos/animations.glb`)
 
 Las animaciones de caminata (`Walk`, `HappyWalk`, `StrutWalk`, `SwaggerWalk`), combate (`Punch`, `CrossPunch`, `SurpriseUppercut`, `KneeJabsUppercut`, `PunchElbowCombo`, `RoundhouseKick`, `CapoeiraKick`, `HighKick`, `BackKick`, `FrontKick`, `PowerThrust`), nocaut (`KnockedOut`, `KnockedOut2`, `DeathFromBack`, `Dying`), espera (`Idle`) y mareo en la banca (`BenchDazed`) están horneadas en `public/modelos/animations.glb` y se reproducen sobre los esqueletos 3D de cada pieza.

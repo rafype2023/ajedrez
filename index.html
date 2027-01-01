@@ -385,6 +385,47 @@
       <!-- Escena 3D -->
       <div id="board-viewport" class="board-viewport"></div>
 
+      <!-- Overlay central: Video de Jaque Mate de la Dama -->
+      <div
+        id="queen-mate-overlay"
+        class="queen-mate-overlay hidden"
+        role="region"
+        aria-label="Video de Jaque Mate de la Dama"
+      >
+        <div id="queen-mate-card" class="queen-mate-card">
+          <div class="queen-mate-header">
+            <span class="queen-mate-kicker">👑 ¡JAQUE MATE DE LA DAMA!</span>
+            <span id="queen-mate-matchup" class="queen-mate-matchup"></span>
+            <button
+              type="button"
+              id="skip-queen-mate-btn"
+              class="queen-mate-skip-btn"
+              title="Saltar video y volver al tablero"
+            >
+              Saltar ⏭
+            </button>
+          </div>
+          <div class="queen-mate-video-wrap">
+            <video
+              id="queen-mate-video"
+              width="1280"
+              height="720"
+              playsinline
+              preload="none"
+            ></video>
+          </div>
+        </div>
+      </div>
+
+      <!-- Botón flotante para reabrir periódico tras cerrarlo para ver celebración -->
+      <button
+        type="button"
+        id="reopen-gameover-btn"
+        class="reopen-gameover-pill hidden"
+      >
+        📰 Ver Resultado / Revancha
+      </button>
+
       <!-- Botón flotante para saltar animación -->
       <button
         type="button"
@@ -540,6 +581,9 @@
         <div class="newspaper-actions">
           <button type="button" id="rematch-btn" class="primary-cta-btn small-cta" autofocus>
             🔄 Jugar Revancha
+          </button>
+          <button type="button" id="view-board-btn" class="hud-btn">
+            🎉 Ver Celebración
           </button>
           <button type="button" id="back-setup-btn" class="hud-btn">
             🏛️ Cambiar Equipos

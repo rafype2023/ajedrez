@@ -1,7 +1,12 @@
 import './style.css';
 import type { Color, PieceSymbol, Square } from 'chess.js';
 import { soundEngine } from './audio/soundEngine';
-import { PIECE_UNICODE_BY_TYPE, TEAM_ORDER, TEAMS } from './data/teams';
+import {
+  getQueenCheckmateVideoUrl,
+  PIECE_UNICODE_BY_TYPE,
+  TEAM_ORDER,
+  TEAMS,
+} from './data/teams';
 import { chooseAiMove } from './game/aiEngine';
 import { ChessController } from './game/chessController';
 import {
@@ -57,6 +62,8 @@ class JaqueEnPrApp {
   private isCpuThinking = false;
   private isIntroPlaying = false;
   private introSkipResolver: (() => void) | null = null;
+  private isQueenMateVideoPlaying = false;
+  private queenMateSkipResolver: (() => void) | null = null;
   private matchSessionId = 0;
 
   // DOM elements
@@ -67,6 +74,10 @@ class JaqueEnPrApp {
   ) as HTMLVideoElement;
   private introVideo2 = document.getElementById(
     'intro-video-2'
+  ) as HTMLVideoElement;
+  private queenMateOverlay = document.getElementById('queen-mate-overlay')!;
+  private queenMateVideo = document.getElementById(
+    'queen-mate-video'
   ) as HTMLVideoElement;
   private gameScreen = document.getElementById('game-screen')!;
   private boardViewport = document.getElementById('board-viewport')!;
@@ -488,7 +499,7 @@ class JaqueEnPrApp {
       case 'resign':
         if (!this.controller.isGameOver()) {
           this.controller.resign(msg.color);
-          this.showGameOverModal();
+          void this.showGameOverModal();
         }
         break;
     }
@@ -815,7 +826,9 @@ class JaqueEnPrApp {
     this.guestRequestedRematch = false;
     this.remoteActionQueue = Promise.resolve();
     this.stopIntroVideos();
+    this.stopQueenMateVideo();
     this.confetti.stop();
+    document.getElementById('reopen-gameover-btn')!.classList.add('hidden');
     if (this.gameoverModal.open) this.gameoverModal.close();
     if (this.resignModal.open) this.resignModal.close();
 
@@ -1058,10 +1071,48 @@ class JaqueEnPrApp {
     });
 
     window.addEventListener('keydown', (e) => {
-      if (e.key === 'Escape' && this.isIntroPlaying) {
-        this.skipMatchIntro();
+      if (e.key === 'Escape') {
+        if (this.isIntroPlaying) {
+          this.skipMatchIntro();
+        } else if (this.isQueenMateVideoPlaying) {
+          this.skipQueenMateVideo();
+        }
       }
     });
+
+    document
+      .getElementById('skip-queen-mate-btn')!
+      .addEventListener('click', () => {
+        this.skipQueenMateVideo();
+      });
+
+    document.getElementById('view-board-btn')!.addEventListener('click', () => {
+      if (this.gameoverModal.open) {
+        this.gameoverModal.close();
+      }
+    });
+
+    this.gameoverModal.addEventListener('close', () => {
+      if (
+        this.controller?.isGameOver() &&
+        !this.gameScreen.classList.contains('hidden')
+      ) {
+        document
+          .getElementById('reopen-gameover-btn')!
+          .classList.remove('hidden');
+      }
+    });
+
+    document
+      .getElementById('reopen-gameover-btn')!
+      .addEventListener('click', () => {
+        if (this.controller?.isGameOver() && !this.gameoverModal.open) {
+          document
+            .getElementById('reopen-gameover-btn')!
+            .classList.add('hidden');
+          this.gameoverModal.showModal();
+        }
+      });
 
     document.getElementById('skip-anim-btn')!.addEventListener('click', () => {
       this.boardScene?.skipCurrentAnimation();
@@ -1111,7 +1162,7 @@ class JaqueEnPrApp {
         if (this.mode === 'online') {
           this.online.send({ type: 'resign', color: resigningColor });
         }
-        this.showGameOverModal();
+        void this.showGameOverModal();
       }
     });
 
@@ -1169,8 +1220,10 @@ class JaqueEnPrApp {
     this.isCpuThinking = false;
     this.guestRequestedRematch = false;
     this.stopIntroVideos();
+    this.stopQueenMateVideo();
     this.boardScene?.skipCurrentAnimation();
     this.confetti.stop();
+    document.getElementById('reopen-gameover-btn')!.classList.add('hidden');
     if (this.gameoverModal.open) this.gameoverModal.close();
     if (this.mode === 'online' && !fromOnlineSync && this.online.isConnected()) {
       this.online.send({ type: 'return_to_lobby' });
@@ -1188,6 +1241,7 @@ class JaqueEnPrApp {
     document.getElementById('intro-mute-btn')!.textContent = label;
     this.introVideo1.muted = muted;
     this.introVideo2.muted = muted;
+    this.queenMateVideo.muted = muted;
   }
 
   // ==================== BOARD CLICK & MOVE EXECUTION ====================
@@ -1370,7 +1424,7 @@ class JaqueEnPrApp {
     this.updateTopAndSideHud();
 
     if (this.controller.isGameOver()) {
-      this.showGameOverModal();
+      await this.showGameOverModal();
       return;
     }
 
@@ -2090,20 +2144,162 @@ class JaqueEnPrApp {
     `;
   }
 
-  private showGameOverModal(): void {
+  /**
+   * Plays the centered Queen Checkmate video from JaqueMate/INDICE.md if available
+   * for this matchup, then fades back to the 3D chessboard so the pieces celebrate!
+   * Returns true if a video actually loaded and played.
+   */
+  private async playQueenCheckmateVideoIfAvailable(
+    winnerTeamId: TeamId,
+    loserTeamId: TeamId,
+    session: number
+  ): Promise<boolean> {
+    const videoUrl = getQueenCheckmateVideoUrl(winnerTeamId, loserTeamId);
+    if (!videoUrl) return false;
+
+    const winTeam = TEAMS[winnerTeamId];
+    const loseTeam = TEAMS[loserTeamId];
+    const queen = winTeam.roster.find((r) => r.type === 'q')!;
+    const loserKing = loseTeam.roster.find((r) => r.type === 'k')!;
+
+    const card = document.getElementById('queen-mate-card')!;
+    const matchupEl = document.getElementById('queen-mate-matchup')!;
+    card.style.setProperty('--winner-color', winTeam.primaryColor);
+    matchupEl.textContent = `${queen.personName} (${winTeam.name}) ⚔️ ${loserKing.personName} (${loseTeam.name})`;
+
+    const video = this.queenMateVideo;
+    video.pause();
+    video.muted = soundEngine.isMuted();
+    video.src = videoUrl;
+    video.load();
+
+    // Wait for first frame (`loadeddata`) before revealing overlay so missing `⏳` videos never flash!
+    const loaded = await new Promise<boolean>((resolve) => {
+      let done = false;
+      const finish = (ok: boolean) => {
+        if (done) return;
+        done = true;
+        clearTimeout(loadTimer);
+        video.removeEventListener('loadeddata', onLoaded);
+        video.removeEventListener('error', onError);
+        resolve(ok);
+      };
+      const onLoaded = () => finish(true);
+      const onError = () => finish(false);
+      const loadTimer = window.setTimeout(() => finish(false), 2200);
+      video.addEventListener('loadeddata', onLoaded, { once: true });
+      video.addEventListener('error', onError, { once: true });
+    });
+
+    if (!loaded || session !== this.matchSessionId) {
+      return false;
+    }
+
+    this.isQueenMateVideoPlaying = true;
+    this.queenMateOverlay.classList.remove('hidden', 'queen-mate-fading');
+
+    const skipPromise = new Promise<void>((resolve) => {
+      this.queenMateSkipResolver = resolve;
+    });
+
+    const playPromise = new Promise<void>((resolve) => {
+      let settled = false;
+      const finish = () => {
+        if (settled) return;
+        settled = true;
+        clearTimeout(safetyTimer);
+        video.removeEventListener('ended', finish);
+        video.removeEventListener('error', finish);
+        resolve();
+      };
+      const safetyTimer = window.setTimeout(finish, 6500);
+      video.addEventListener('ended', finish, { once: true });
+      video.addEventListener('error', finish, { once: true });
+
+      try {
+        video.currentTime = 0;
+      } catch {
+        // Ignore seek error
+      }
+      const attempt = video.play();
+      if (attempt !== undefined) {
+        attempt.catch(() => {
+          video.muted = true;
+          video.play().catch(finish);
+        });
+      }
+    });
+
+    await Promise.race([playPromise, skipPromise]);
+    if (session !== this.matchSessionId) return true;
+
+    this.queenMateSkipResolver = null;
+    video.pause();
+    this.queenMateOverlay.classList.add('queen-mate-fading');
+    await new Promise<void>((r) => setTimeout(r, 260));
+
+    if (session !== this.matchSessionId) return true;
+    this.queenMateOverlay.classList.add('hidden');
+    this.queenMateOverlay.classList.remove('queen-mate-fading');
+    this.isQueenMateVideoPlaying = false;
+    return true;
+  }
+
+  private skipQueenMateVideo(): void {
+    if (!this.isQueenMateVideoPlaying) return;
+    if (this.queenMateSkipResolver) {
+      this.queenMateSkipResolver();
+      this.queenMateSkipResolver = null;
+    }
+  }
+
+  private stopQueenMateVideo(): void {
+    this.isQueenMateVideoPlaying = false;
+    this.queenMateSkipResolver = null;
+    this.queenMateVideo.pause();
+    this.queenMateOverlay.classList.add('hidden');
+    this.queenMateOverlay.classList.remove('queen-mate-fading');
+  }
+
+  private async showGameOverModal(): Promise<void> {
     if (!this.controller || !this.boardScene) return;
+    const session = this.matchSessionId;
 
     const headlineEl = document.getElementById('gameover-title')!;
     const subEl = document.getElementById('gameover-subheadline')!;
     const heroesEl = document.getElementById('gameover-heroes')!;
     const summaryEl = document.getElementById('gameover-summary')!;
+    document.getElementById('reopen-gameover-btn')!.classList.add('hidden');
+
+    let playedQueenMateVideo = false;
 
     if (this.controller.isCheckmate() || this.controller.resignedColor) {
       const loserColor: Color =
         this.controller.resignedColor ?? this.controller.turn();
       const winnerColor: Color = loserColor === 'w' ? 'b' : 'w';
-      const winTeam = TEAMS[this.controller.getTeamForColor(winnerColor)];
-      const loseTeam = TEAMS[this.controller.getTeamForColor(loserColor)];
+      const winTeamId = this.controller.getTeamForColor(winnerColor);
+      const loseTeamId = this.controller.getTeamForColor(loserColor);
+      const winTeam = TEAMS[winTeamId];
+      const loseTeam = TEAMS[loseTeamId];
+
+      // 1. If the Queen (Dama) delivered Checkmate, play the centered JaqueMate video first!
+      if (
+        this.controller.isCheckmate() &&
+        this.controller.didQueenDeliverCheckmate()
+      ) {
+        playedQueenMateVideo = await this.playQueenCheckmateVideoIfAvailable(
+          winTeamId,
+          loseTeamId,
+          session
+        );
+        if (
+          session !== this.matchSessionId ||
+          !this.controller ||
+          !this.boardScene
+        ) {
+          return;
+        }
+      }
 
       const king = winTeam.roster.find((r) => r.type === 'k')!;
       const queen = winTeam.roster.find((r) => r.type === 'q')!;
@@ -2113,6 +2309,7 @@ class JaqueEnPrApp {
         ? this.controller.pieceBySquare.get(loserKingSq)
         : null;
 
+      // 2. Return to the 3D chessboard with the winning pieces celebrating & confetti flying!
       this.boardScene.triggerCheckmateVisuals(
         winnerColor,
         loserKing ? loserKing.uid : null
@@ -2173,11 +2370,16 @@ class JaqueEnPrApp {
       rematchBtn.textContent = '🔄 Jugar Revancha';
     }
 
+    const modalDelayMs = playedQueenMateVideo ? 2800 : 1200;
     setTimeout(() => {
-      if (!this.gameoverModal.open && this.controller?.isGameOver()) {
+      if (
+        session === this.matchSessionId &&
+        !this.gameoverModal.open &&
+        this.controller?.isGameOver()
+      ) {
         this.gameoverModal.showModal();
       }
-    }, 650);
+    }, modalDelayMs);
   }
 }
 

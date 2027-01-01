@@ -795,3 +795,26 @@ export const TEAM_ORDER: TeamId[] = [
   'gringo',
   'politologos',
 ];
+
+/**
+ * Team uppercase codes matching JaqueMate/INDICE.md:
+ * `Dama-<WINNER>-jaque-a-Rey-<LOSER>.mp4`
+ */
+export const JAQUEMATE_VIDEO_CODE: Record<TeamId, string> = {
+  ppd: 'PPD',
+  pnp: 'PNP',
+  pip: 'PIP',
+  revolucionario: 'REVOLUCIONARIO',
+  gringo: 'GRINGO',
+  politologos: 'POLITOLOGOS',
+};
+
+export function getQueenCheckmateVideoUrl(
+  winnerTeam: TeamId,
+  loserTeam: TeamId
+): string | null {
+  if (winnerTeam === loserTeam) return null;
+  const winCode = JAQUEMATE_VIDEO_CODE[winnerTeam];
+  const loseCode = JAQUEMATE_VIDEO_CODE[loserTeam];
+  return `./videos/jaquemate/Dama-${winCode}-jaque-a-Rey-${loseCode}.mp4`;
+}

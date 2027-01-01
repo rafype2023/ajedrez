@@ -920,6 +920,36 @@ export class ChessController {
     return this.chess.isCheckmate();
   }
 
+  /**
+   * Returns true when the current position is checkmate delivered by the winning Queen (Dama).
+   */
+  public didQueenDeliverCheckmate(): boolean {
+    if (!this.chess.isCheckmate() || !this.lastMove) return false;
+    const loserColor = this.chess.turn();
+    const winnerColor: Color = loserColor === 'w' ? 'b' : 'w';
+
+    const landedPiece = this.pieceBySquare.get(this.lastMove.to);
+    if (
+      landedPiece &&
+      landedPiece.color === winnerColor &&
+      landedPiece.type === 'q'
+    ) {
+      return true;
+    }
+
+    // Also cover PPD Voto mixto swap where the swapped Queen landed on `lastMove.from`
+    const swappedPiece = this.pieceBySquare.get(this.lastMove.from);
+    if (
+      swappedPiece &&
+      swappedPiece.color === winnerColor &&
+      swappedPiece.type === 'q'
+    ) {
+      return true;
+    }
+
+    return false;
+  }
+
   public isDraw(): boolean {
     return this.chess.isDraw();
   }
