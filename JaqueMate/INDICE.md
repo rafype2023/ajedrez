@@ -2,7 +2,7 @@
 
 Formato: 3–6 s, 16:9, grito «¡JAQUE MATE!». Nombre: `Dama-<EQUIPO>-jaque-a-Rey-<EQUIPO>.mp4`
 
-**Estado al 1-ene-2027: 13 de 30 listos** (más variante `GRINGO2`). PNP (5/5) y REVOLUCIONARIO (5/5) completos; faltan 17.
+**Estado al 1-ene-2027: 24 de 30 listos** (más variante `GRINGO2`). Completos: PNP (5/5), PPD (5/5), REVOLUCIONARIO (5/5) y POLITOLOGOS (5/5); PIP (4/5); faltan 6 (1 de PIP y 5 de GRINGO).
 
 | Dama | Rey | Movida | Archivo | Estado |
 |---|---|---|---|---|
@@ -11,16 +11,16 @@ Formato: 3–6 s, 16:9, grito «¡JAQUE MATE!». Nombre: `Dama-<EQUIPO>-jaque-a-
 | PNP Jenniffer | REVOLUCIONARIO Albizu | Empujón con dos manos, desliza fuera | Dama-PNP-jaque-a-Rey-REVOLUCIONARIO.mp4 | ✅ |
 | PNP Jenniffer | GRINGO Trump | Lo sienta de golpe en la banca de golpeados | Dama-PNP-jaque-a-Rey-GRINGO.mp4 | ✅ |
 | PNP Jenniffer | POLITOLOGOS Jay | Lo lanza como bola de boliche | Dama-PNP-jaque-a-Rey-POLITOLOGOS.mp4 | ✅ |
-| PPD Sila | PNP Thomas | Bofetada giratoria | Dama-PPD-jaque-a-Rey-PNP.mp4 | ⏳ |
+| PPD Sila | PNP Thomas | Bofetada giratoria | Dama-PPD-jaque-a-Rey-PNP.mp4 | ✅ |
 | PPD Sila | PIP Dalmau | Abanico gigante que lo sopla fuera | Dama-PPD-jaque-a-Rey-PIP.mp4 | ✅ |
-| PPD Sila | REVOLUCIONARIO Albizu | Empujón con la cartera | Dama-PPD-jaque-a-Rey-REVOLUCIONARIO.mp4 | ⏳ |
+| PPD Sila | REVOLUCIONARIO Albizu | Empujón con la cartera | Dama-PPD-jaque-a-Rey-REVOLUCIONARIO.mp4 | ✅ |
 | PPD Sila | GRINGO Trump | Portazo en la cara | Dama-PPD-jaque-a-Rey-GRINGO.mp4 | ✅ (grito dudoso: transcribe «¡Hasta que mate!»; regenerar si se quiere cristalino) |
-| PPD Sila | POLITOLOGOS Jay | Lo barre con escoba | Dama-PPD-jaque-a-Rey-POLITOLOGOS.mp4 | ⏳ |
+| PPD Sila | POLITOLOGOS Jay | Lo barre con escoba | Dama-PPD-jaque-a-Rey-POLITOLOGOS.mp4 | ✅ |
 | PIP María de Lourdes | PPD Pablo José | Patada voladora | Dama-PIP-jaque-a-Rey-PPD.mp4 | ⏳ |
 | PIP María de Lourdes | PNP Thomas | Barrida con bandera verde | Dama-PIP-jaque-a-Rey-PNP.mp4 | ✅ |
-| PIP María de Lourdes | REVOLUCIONARIO Albizu | Lo envuelve en pancarta y rueda fuera | Dama-PIP-jaque-a-Rey-REVOLUCIONARIO.mp4 | ⏳ |
-| PIP María de Lourdes | GRINGO Trump | Megáfono, onda de sonido lo tumba | Dama-PIP-jaque-a-Rey-GRINGO.mp4 | ⏳ |
-| PIP María de Lourdes | POLITOLOGOS Jay | Empujón con cartel de protesta | Dama-PIP-jaque-a-Rey-POLITOLOGOS.mp4 | ⏳ |
+| PIP María de Lourdes | REVOLUCIONARIO Albizu | Lo envuelve en pancarta y rueda fuera | Dama-PIP-jaque-a-Rey-REVOLUCIONARIO.mp4 | ✅ |
+| PIP María de Lourdes | GRINGO Trump | Megáfono, onda de sonido lo tumba | Dama-PIP-jaque-a-Rey-GRINGO.mp4 | ✅ |
+| PIP María de Lourdes | POLITOLOGOS Jay | Empujón con cartel de protesta | Dama-PIP-jaque-a-Rey-POLITOLOGOS.mp4 | ✅ |
 | REVOLUCIONARIO Lolita | PPD Pablo José | Lo agarra por la corbata y lo arrastra | Dama-REVOLUCIONARIO-jaque-a-Rey-PPD.mp4 | ✅ |
 | REVOLUCIONARIO Lolita | PNP Thomas | Lo amarra con soga como trompo | Dama-REVOLUCIONARIO-jaque-a-Rey-PNP.mp4 | ✅ |
 | REVOLUCIONARIO Lolita | PIP Dalmau | Empujón con el hombro | Dama-REVOLUCIONARIO-jaque-a-Rey-PIP.mp4 | ✅ |
@@ -31,8 +31,8 @@ Formato: 3–6 s, 16:9, grito «¡JAQUE MATE!». Nombre: `Dama-<EQUIPO>-jaque-a-
 | GRINGO Hillary | PIP Dalmau | Empujón con maletín | Dama-GRINGO-jaque-a-Rey-PIP.mp4 | ⏳ |
 | GRINGO Hillary | REVOLUCIONARIO Albizu | Botón rojo, trampilla bajo el Rey | Dama-GRINGO-jaque-a-Rey-REVOLUCIONARIO.mp4 | ⏳ |
 | GRINGO Hillary | POLITOLOGOS Jay | Ventilador de billetes lo arrastra | Dama-GRINGO-jaque-a-Rey-POLITOLOGOS.mp4 | ⏳ |
-| POLITOLOGOS Alexandra | PPD Pablo José | Micrófono gigante lo tumba | Dama-POLITOLOGOS-jaque-a-Rey-PPD.mp4 | ⏳ |
-| POLITOLOGOS Alexandra | PNP Thomas | Flash de cámara lo ciega y cae | Dama-POLITOLOGOS-jaque-a-Rey-PNP.mp4 | ⏳ |
-| POLITOLOGOS Alexandra | PIP Dalmau | Periódico gigante lo envuelve | Dama-POLITOLOGOS-jaque-a-Rey-PIP.mp4 | ⏳ |
-| POLITOLOGOS Alexandra | REVOLUCIONARIO Albizu | Empujón con trípode | Dama-POLITOLOGOS-jaque-a-Rey-REVOLUCIONARIO.mp4 | ⏳ |
-| POLITOLOGOS Alexandra | GRINGO Trump | Gráfica de encuesta lo aplasta | Dama-POLITOLOGOS-jaque-a-Rey-GRINGO.mp4 | ⏳ |
+| POLITOLOGOS Alexandra | PPD Pablo José | Micrófono gigante lo tumba | Dama-POLITOLOGOS-jaque-a-Rey-PPD.mp4 | ✅ |
+| POLITOLOGOS Alexandra | PNP Thomas | Flash de cámara lo ciega y cae | Dama-POLITOLOGOS-jaque-a-Rey-PNP.mp4 | ✅ |
+| POLITOLOGOS Alexandra | PIP Dalmau | Periódico gigante lo envuelve | Dama-POLITOLOGOS-jaque-a-Rey-PIP.mp4 | ✅ |
+| POLITOLOGOS Alexandra | REVOLUCIONARIO Albizu | Empujón con trípode | Dama-POLITOLOGOS-jaque-a-Rey-REVOLUCIONARIO.mp4 | ✅ |
+| POLITOLOGOS Alexandra | GRINGO Trump | Gráfica de encuesta lo aplasta | Dama-POLITOLOGOS-jaque-a-Rey-GRINGO.mp4 | ✅ |
