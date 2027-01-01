@@ -2212,7 +2212,11 @@ class JaqueEnPrApp {
         video.removeEventListener('error', finish);
         resolve();
       };
-      const safetyTimer = window.setTimeout(finish, 6500);
+      const maxDurationMs =
+        Number.isFinite(video.duration) && video.duration > 0
+          ? Math.ceil(video.duration * 1000) + 4500
+          : 16000;
+      const safetyTimer = window.setTimeout(finish, maxDurationMs);
       video.addEventListener('ended', finish, { once: true });
       video.addEventListener('error', finish, { once: true });
 
