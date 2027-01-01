@@ -3,6 +3,7 @@ import type { Color, PieceSymbol, Square } from 'chess.js';
 import { soundEngine } from './audio/soundEngine';
 import {
   getQueenCheckmateVideoUrl,
+  getRookCheckmateVideoUrl,
   PIECE_UNICODE_BY_TYPE,
   TEAM_ORDER,
   TEAMS,
@@ -67,6 +68,7 @@ class JaqueEnPrApp {
   private lastQueenMateTeams: {
     winnerTeamId: TeamId;
     loserTeamId: TeamId;
+    mater: 'dama' | 'torre1' | 'torre2';
   } | null = null;
   private isReplayingFromNewspaper = false;
   private matchSessionId = 0;
@@ -2168,20 +2170,37 @@ class JaqueEnPrApp {
   private async playQueenCheckmateVideoIfAvailable(
     winnerTeamId: TeamId,
     loserTeamId: TeamId,
-    session: number
+    session: number,
+    mater: 'dama' | 'torre1' | 'torre2' = 'dama'
   ): Promise<boolean> {
-    const videoUrl = getQueenCheckmateVideoUrl(winnerTeamId, loserTeamId);
+    const videoUrl =
+      mater === 'dama'
+        ? getQueenCheckmateVideoUrl(winnerTeamId, loserTeamId)
+        : getRookCheckmateVideoUrl(mater, winnerTeamId, loserTeamId);
     if (!videoUrl) return false;
 
     const winTeam = TEAMS[winnerTeamId];
     const loseTeam = TEAMS[loserTeamId];
-    const queen = winTeam.roster.find((r) => r.type === 'q')!;
+    const materEntry =
+      mater === 'dama'
+        ? winTeam.roster.find((r) => r.type === 'q')!
+        : winTeam.roster.find((r) => r.slotId === mater) ??
+          winTeam.roster.find((r) => r.type === 'r')!;
     const loserKing = loseTeam.roster.find((r) => r.type === 'k')!;
 
     const card = document.getElementById('queen-mate-card')!;
     const matchupEl = document.getElementById('queen-mate-matchup')!;
+    const kickerEl = card.querySelector('.queen-mate-kicker');
+    if (kickerEl) {
+      kickerEl.textContent =
+        mater === 'dama'
+          ? '👑 ¡JAQUE MATE DE LA DAMA!'
+          : mater === 'torre1'
+            ? '🚂 ¡JAQUE MATE DE LA TORRE!'
+            : '🚜 ¡JAQUE MATE DE LA TORRE!';
+    }
     card.style.setProperty('--winner-color', winTeam.primaryColor);
-    matchupEl.textContent = `${queen.personName} (${winTeam.name}) ⚔️ ${loserKing.personName} (${loseTeam.name})`;
+    matchupEl.textContent = `${materEntry.personName} (${winTeam.name}) ⚔️ ${loserKing.personName} (${loseTeam.name})`;
 
     const video = this.queenMateVideo;
     video.pause();
@@ -2284,7 +2303,7 @@ class JaqueEnPrApp {
   private async replayQueenMateFromNewspaper(): Promise<void> {
     if (!this.lastQueenMateTeams || this.isQueenMateVideoPlaying) return;
     const session = this.matchSessionId;
-    const { winnerTeamId, loserTeamId } = this.lastQueenMateTeams;
+    const { winnerTeamId, loserTeamId, mater } = this.lastQueenMateTeams;
 
     this.isReplayingFromNewspaper = true;
     document.getElementById('reopen-gameover-btn')!.classList.add('hidden');
@@ -2295,7 +2314,8 @@ class JaqueEnPrApp {
     await this.playQueenCheckmateVideoIfAvailable(
       winnerTeamId,
       loserTeamId,
-      session
+      session,
+      mater
     );
 
     this.isReplayingFromNewspaper = false;
@@ -2333,15 +2353,20 @@ class JaqueEnPrApp {
       const winTeam = TEAMS[winTeamId];
       const loseTeam = TEAMS[loseTeamId];
 
-      // 1. If the Queen (Dama) delivered Checkmate, play the centered JaqueMate video first!
-      if (
-        this.controller.isCheckmate() &&
-        this.controller.didQueenDeliverCheckmate()
-      ) {
+      // 1. If the Queen (Dama) or a Rook (Torre 1 / Torre 2) delivered Checkmate,
+      //    play the centered JaqueMate video first!
+      const mater: 'dama' | 'torre1' | 'torre2' | null =
+        !this.controller.isCheckmate()
+          ? null
+          : this.controller.didQueenDeliverCheckmate()
+            ? 'dama'
+            : this.controller.getRookCheckmateSlot();
+      if (mater) {
         playedQueenMateVideo = await this.playQueenCheckmateVideoIfAvailable(
           winTeamId,
           loseTeamId,
-          session
+          session,
+          mater
         );
         if (
           session !== this.matchSessionId ||
@@ -2354,6 +2379,7 @@ class JaqueEnPrApp {
           this.lastQueenMateTeams = {
             winnerTeamId: winTeamId,
             loserTeamId: loseTeamId,
+            mater,
           };
           replayBtn.classList.remove('hidden');
         }

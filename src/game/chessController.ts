@@ -924,30 +924,64 @@ export class ChessController {
    * Returns true when the current position is checkmate delivered by the winning Queen (Dama).
    */
   public didQueenDeliverCheckmate(): boolean {
-    if (!this.chess.isCheckmate() || !this.lastMove) return false;
+    if (!this.chess.isCheckmate()) return false;
     const loserColor = this.chess.turn();
     const winnerColor: Color = loserColor === 'w' ? 'b' : 'w';
+    const kingSq = this.getKingSquare(loserColor);
+    if (!kingSq) return false;
 
-    const landedPiece = this.pieceBySquare.get(this.lastMove.to);
-    if (
-      landedPiece &&
-      landedPiece.color === winnerColor &&
-      landedPiece.type === 'q'
-    ) {
-      return true;
+    const attackerSquares = this.chess.attackers(kingSq, winnerColor);
+    if (attackerSquares.length === 0) return false;
+
+    // If the piece that just moved (or swapped via BONO) is one of the checking pieces, inspect it first
+    if (this.lastMove) {
+      for (const sq of [this.lastMove.to, this.lastMove.from]) {
+        if (attackerSquares.includes(sq)) {
+          const p = this.pieceBySquare.get(sq);
+          if (p && p.color === winnerColor && p.type === 'q') return true;
+        }
+      }
     }
 
-    // Also cover PPD Voto mixto swap where the swapped Queen landed on `lastMove.from`
-    const swappedPiece = this.pieceBySquare.get(this.lastMove.from);
-    if (
-      swappedPiece &&
-      swappedPiece.color === winnerColor &&
-      swappedPiece.type === 'q'
-    ) {
-      return true;
-    }
+    // Covers discovered checkmate delivered by a friendly Queen
+    return attackerSquares.some((sq) => {
+      const p = this.pieceBySquare.get(sq);
+      return Boolean(p && p.color === winnerColor && p.type === 'q');
+    });
+  }
 
-    return false;
+  /**
+   * If the checkmate was delivered by a Rook (Torre), returns which rook:
+   * 'torre1' (starts on a-file) or 'torre2' (starts on h-file). A pawn promoted
+   * to Rook counts as Torre1 on files a–d and Torre2 on files e–h.
+   * Returns null if the mating piece is not a Rook.
+   */
+  public getRookCheckmateSlot(): 'torre1' | 'torre2' | null {
+    if (!this.chess.isCheckmate()) return null;
+    const loserColor = this.chess.turn();
+    const winnerColor: Color = loserColor === 'w' ? 'b' : 'w';
+    const kingSq = this.getKingSquare(loserColor);
+    if (!kingSq) return null;
+
+    const attackerSquares = this.chess.attackers(kingSq, winnerColor);
+    if (attackerSquares.length === 0) return null;
+
+    // Prefer the piece that just moved (or was swapped by BONO) if it gives check
+    let checkerSq: Square | undefined;
+    if (this.lastMove) {
+      checkerSq = [this.lastMove.to, this.lastMove.from].find((sq) =>
+        attackerSquares.includes(sq)
+      );
+    }
+    checkerSq = checkerSq ?? attackerSquares[0];
+
+    const checker = this.pieceBySquare.get(checkerSq);
+    if (!checker || checker.color !== winnerColor || checker.type !== 'r') {
+      return null;
+    }
+    if (checker.uid.endsWith('_torre1')) return 'torre1';
+    if (checker.uid.endsWith('_torre2')) return 'torre2';
+    return 'abcd'.includes(checkerSq[0]) ? 'torre1' : 'torre2';
   }
 
   public isDraw(): boolean {

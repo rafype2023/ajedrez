@@ -809,6 +809,23 @@ export const JAQUEMATE_VIDEO_CODE: Record<TeamId, string> = {
   politologos: 'POLITOLOGOS',
 };
 
+/**
+ * Rook fatality videos from JaqueMate/indice_torres_60.md:
+ * `Torre{1,2}-<WINNER>-jaque-a-Rey-<LOSER>.mp4`
+ * (Torre 1 = embestida locomotora, Torre 2 = bulldozer)
+ */
+export function getRookCheckmateVideoUrl(
+  slot: 'torre1' | 'torre2',
+  winnerTeam: TeamId,
+  loserTeam: TeamId
+): string | null {
+  if (winnerTeam === loserTeam) return null;
+  const prefix = slot === 'torre1' ? 'Torre1' : 'Torre2';
+  const winCode = JAQUEMATE_VIDEO_CODE[winnerTeam];
+  const loseCode = JAQUEMATE_VIDEO_CODE[loserTeam];
+  return `./videos/jaquemate/${prefix}-${winCode}-jaque-a-Rey-${loseCode}.mp4`;
+}
+
 export function getQueenCheckmateVideoUrl(
   winnerTeam: TeamId,
   loserTeam: TeamId
