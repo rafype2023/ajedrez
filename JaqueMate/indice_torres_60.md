@@ -2,7 +2,7 @@
 
 **Movidas (decisión de Rafy):** Torre 1 = embestida locomotora de frente · Torre 2 = bulldozer que arrastra al Rey fuera del tablero. Formato: 4 s, 16:9, grito «¡JAQUE MATE!», nombre `Torre{1,2}-EQUIPO-jaque-a-Rey-EQUIPO.mp4`.
 
-**Estado al 1-ene en la noche:** 38 de 60 hechos y optimizados para web (`GRINGO` 9, `PPD` 8, `REVOLUCIONARIO` 6, `PNP` 5, `PIP` 5, `POLITOLOGOS` 5); faltan 22.
+**Estado al 2-ene-2027:** 41 de 60 hechos y optimizados para web (`GRINGO` 9, `PPD` 8, `PNP` 6, `PIP` 6, `REVOLUCIONARIO` 6, `POLITOLOGOS` 6); faltan 19 (los cruces contra Rey `PPD` y Rey `GRINGO`).
 
 **El patrón importa:** los rechazos fueron contra los Reyes PPD (Pablo José) y GRINGO (Trump). Si se repite, de los 50 pendientes **34 saldrían en Higgsfield (~136 tokens a 4 por video)** y **16 chocarían igual** — esos 16, más los 4 ya rechazados, van por ruta alterna: Grok (como los de Lolita) o aquí cuando se libere el cupo semanal el 5 de enero. Total ruta alterna: 20.
 
@@ -22,7 +22,7 @@
 | Torre2-PPD-jaque-a-Rey-POLITOLOGOS.mp4 | bulldozer | ✅ hecho |
 | Torre1-PNP-jaque-a-Rey-PPD.mp4 | embestida locomotora | ⚠️ probable rechazo en Higgsfield — ruta alterna (Grok / aquí al liberar cupo) |
 | Torre1-PNP-jaque-a-Rey-PIP.mp4 | embestida locomotora | ✅ hecho |
-| Torre1-PNP-jaque-a-Rey-REVOLUCIONARIO.mp4 | embestida locomotora | ⏳ pendiente Higgsfield (~4 tokens) |
+| Torre1-PNP-jaque-a-Rey-REVOLUCIONARIO.mp4 | embestida locomotora | ✅ hecho |
 | Torre1-PNP-jaque-a-Rey-GRINGO.mp4 | embestida locomotora | ⚠️ probable rechazo en Higgsfield — ruta alterna (Grok / aquí al liberar cupo) |
 | Torre1-PNP-jaque-a-Rey-POLITOLOGOS.mp4 | embestida locomotora | ✅ hecho |
 | Torre2-PNP-jaque-a-Rey-PPD.mp4 | bulldozer | ⚠️ probable rechazo en Higgsfield — ruta alterna (Grok / aquí al liberar cupo) |
@@ -34,7 +34,7 @@
 | Torre1-PIP-jaque-a-Rey-PNP.mp4 | embestida locomotora | ✅ hecho |
 | Torre1-PIP-jaque-a-Rey-REVOLUCIONARIO.mp4 | embestida locomotora | ✅ hecho |
 | Torre1-PIP-jaque-a-Rey-GRINGO.mp4 | embestida locomotora | ⚠️ probable rechazo en Higgsfield — ruta alterna (Grok / aquí al liberar cupo) |
-| Torre1-PIP-jaque-a-Rey-POLITOLOGOS.mp4 | embestida locomotora | ⏳ pendiente Higgsfield (~4 tokens) |
+| Torre1-PIP-jaque-a-Rey-POLITOLOGOS.mp4 | embestida locomotora | ✅ hecho |
 | Torre2-PIP-jaque-a-Rey-PPD.mp4 | bulldozer | ⚠️ probable rechazo en Higgsfield — ruta alterna (Grok / aquí al liberar cupo) |
 | Torre2-PIP-jaque-a-Rey-PNP.mp4 | bulldozer | ✅ hecho |
 | Torre2-PIP-jaque-a-Rey-REVOLUCIONARIO.mp4 | bulldozer | ✅ hecho |
@@ -62,7 +62,7 @@
 | Torre2-GRINGO-jaque-a-Rey-POLITOLOGOS.mp4 | bulldozer | ✅ hecho |
 | Torre1-POLITOLOGOS-jaque-a-Rey-PPD.mp4 | embestida locomotora | ⚠️ probable rechazo en Higgsfield — ruta alterna (Grok / aquí al liberar cupo) |
 | Torre1-POLITOLOGOS-jaque-a-Rey-PNP.mp4 | embestida locomotora | ✅ hecho |
-| Torre1-POLITOLOGOS-jaque-a-Rey-PIP.mp4 | embestida locomotora | ⏳ pendiente Higgsfield (~4 tokens) |
+| Torre1-POLITOLOGOS-jaque-a-Rey-PIP.mp4 | embestida locomotora | ✅ hecho |
 | Torre1-POLITOLOGOS-jaque-a-Rey-REVOLUCIONARIO.mp4 | embestida locomotora | ✅ hecho |
 | Torre1-POLITOLOGOS-jaque-a-Rey-GRINGO.mp4 | embestida locomotora | ⚠️ probable rechazo en Higgsfield — ruta alterna (Grok / aquí al liberar cupo) |
 | Torre2-POLITOLOGOS-jaque-a-Rey-PPD.mp4 | bulldozer | ⚠️ probable rechazo en Higgsfield — ruta alterna (Grok / aquí al liberar cupo) |
